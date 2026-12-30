@@ -19,7 +19,7 @@ Local validation evidence: shell syntax, Python AST, YAML parse, mock app-server
 
 ## Next checkpoint
 
-SDK lookup failure observed once. [Fix 442043c](https://github.com/seagullbird/codex-android-armv7/commit/442043c135d91025424482f88ba7198434f0cf04) prepends the runner SDK command-line tools directory in both jobs. Offline YAML parse and bash -n passed. Both snippets passed mock tests for a spaced SDK root with exact NDK argument, PATH fallback, missing tool and missing root. No Android execution inferred. Next step is request 01 after run 52851751142. Check Actions before recovery.
+SDK lookup failure observed once. [Fix 442043c](https://github.com/seagullbird/codex-android-armv7/commit/442043c135d91025424482f88ba7198434f0cf04) prepends the runner SDK command-line tools directory in both jobs. Offline YAML parse and bash -n passed. Both snippets passed mock tests for a spaced SDK root with exact NDK argument, PATH fallback, missing tool and missing root. No Android execution inferred. Inspect the authorization job and both NDK steps when the new run finishes.
 
 ## Automation checkpoint
 
@@ -27,6 +27,6 @@ SDK lookup failure observed once. [Fix 442043c](https://github.com/seagullbird/c
 
 The [relay probe](https://github.com/seagullbird/codex-android-armv7/pull/2#issuecomment-8238489455) reached the PR and received an eyes acknowledgment. The [CI event](https://github.com/seagullbird/codex-android-armv7/pull/2#issuecomment-8238496301) matches the completed run. iPad wake and device execution remain unverified.
 
-## Active claim
+## Processed events
 
-CI:52851751142:1 | lease cdb0fa7e-04ab-11f2-8cff-59cea245523a-73471x6hdre | 2026-12-30 23:53:27 UTC
+- CI:52851751142:1 processed. Automatic request 01/08 [9cab0d2](https://github.com/seagullbird/codex-android-armv7/commit/9cab0d27a010721af7a90d5ecb5346e636472734) was confirmed queued on the Actions page as [run 52865861987](https://github.com/seagullbird/codex-android-armv7/actions/runs/52865861987). Await its result. No same-commit retry or hardware handoff.
