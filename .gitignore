@@ -1,0 +1,7 @@
+.upstream/
+logs/
+dist/
+__pycache__/
+*.pyc
+.env
+auth.json

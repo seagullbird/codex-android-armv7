@@ -1,0 +1,131 @@
+name: ARMv7 Android first-pass feasibility
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_ref:
+        description: "Official openai/codex tag or SHA"
+        default: cfbdbdcc4a6308425c91e70d30fca332f1bdd530
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: armv7-first-pass-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  NDK_VERSION: "28.2.13676358"
+jobs:
+  android-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare and cross-compile native probe
+        shell: bash
+        run: |
+          scripts/local-check.sh
+          mkdir -p logs dist
+          sdkmanager "ndk;$NDK_VERSION"
+          export ANDROID_NDK_HOME="${ANDROID_HOME}/ndk/$NDK_VERSION"
+          source scripts/ndk-env.sh
+          "$CC_armv7_linux_androideabi" -O2 -std=c11 -pthread tests/android_probe.c -o dist/probe -latomic
+          scripts/validate-elf.sh dist/probe | tee logs/probe-elf.txt
+          sdkmanager --list > logs/sdk-inventory.txt
+      - name: Require KVM on disposable test runner
+        run: |
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+      - name: API 30 native ARM ELF probe (translation feasibility)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048
+          disable-animations: true
+          script: bash scripts/emulator-smoke.sh probe
+      - name: Preserve probe results even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-probe-evidence
+          path: logs/
+          if-no-files-found: warn
+          retention-days: 14
+  codex-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: openai/codex
+          ref: ${{ inputs.upstream_ref }}
+          path: .upstream
+          persist-credentials: false
+      - name: Record resource limits and install NDK
+        run: |
+          mkdir -p logs dist
+          git -C .upstream rev-parse HEAD | tee logs/upstream-sha.txt
+          df -h | tee logs/disk.txt
+          free -h | tee logs/memory.txt
+          sdkmanager "ndk;$NDK_VERSION"
+      - name: Unmodified upstream baseline
+        shell: bash
+        run: |
+          export ANDROID_NDK_HOME="${ANDROID_HOME}/ndk/$NDK_VERSION"
+          scripts/build-baseline.sh .upstream
+      - name: Preserve build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: codex-build-evidence
+          path: logs/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload unverified candidate to CI only
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unverified-codex-cli
+          path: dist/codex
+          if-no-files-found: error
+          retention-days: 7
+  candidate-smoke:
+    needs: [android-probe, codex-build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: unverified-codex-cli
+          path: dist
+      - name: Require KVM on disposable test runner
+        run: |
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          mkdir -p logs
+          scripts/validate-elf.sh dist/codex | tee logs/candidate-elf.txt
+      - name: API 30 direct ADB Shell smoke
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048
+          disable-animations: true
+          script: bash scripts/emulator-smoke.sh candidate
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: candidate-smoke-evidence
+          path: logs/
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+mode=${1:?probe or candidate}
+mkdir -p "$root/logs"
+dir="/data/local/tmp/codex-armv7-ci-$$"
+adb wait-for-device
+adb shell -T 'getprop ro.build.version.sdk; getprop ro.product.cpu.abilist; uname -a; id; cat /proc/meminfo' | tee "$root/logs/emulator-$mode.txt"
+test "$(adb shell -T getprop ro.build.version.sdk | tr -d '\r\n')" = 30
+test "$(adb shell -T id -u | tr -d '\r\n')" = 2000
+adb shell -T "mkdir -m 700 '$dir'"
+trap 'adb shell -T "rm -rf '\''$dir'\''" >/dev/null 2>&1 || true' EXIT
+if [[ "$mode" == probe ]]; then
+  adb push "$root/dist/probe" "$dir/probe"
+  adb shell -T "chmod 700 '$dir/probe' && '$dir/probe'" | tee "$root/logs/probe-runtime.txt"
+  grep -Fq 'ARMV7_ANDROID_PROBE_OK pointer_bits=32 uid=2000' "$root/logs/probe-runtime.txt"
+elif [[ "$mode" == candidate ]]; then
+  adb push "$root/dist/codex" "$dir/codex"
+  adb shell -T "chmod 700 '$dir/codex'; mkdir -m 700 '$dir/home' '$dir/tmp'"
+  cmd="cd '$dir' && export HOME='$dir/home' CODEX_HOME='$dir/home/.codex' TMPDIR='$dir/tmp' SHELL=/system/bin/sh && '$dir/codex'"
+  adb shell -T "$cmd --version" | tee "$root/logs/codex-version.txt"
+  adb shell -T "$cmd --help" | tee "$root/logs/codex-help.txt"
+  adb shell -T "$cmd app-server --help" | tee "$root/logs/app-server-help.txt"
+  adb shell -T "$cmd remote-control --help" | tee "$root/logs/remote-control-help.txt"
+  python3 "$root/scripts/rpc-smoke.py" --output "$root/logs/app-server-rpc.jsonl" -- adb shell -T "$cmd app-server"
+else
+  echo "Unknown mode $mode" >&2; exit 2
+fi
