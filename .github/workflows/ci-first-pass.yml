@@ -49,6 +49,8 @@ jobs:
         run: |
           scripts/local-check.sh
           mkdir -p logs dist
+          export PATH="${ANDROID_HOME:?Android SDK root missing}/cmdline-tools/latest/bin:$PATH"
+          command -v sdkmanager
           sdkmanager "ndk;$NDK_VERSION"
           export ANDROID_NDK_HOME="${ANDROID_HOME}/ndk/$NDK_VERSION"
           source scripts/ndk-env.sh
@@ -96,6 +98,8 @@ jobs:
           git -C .upstream rev-parse HEAD | tee logs/upstream-sha.txt
           df -h | tee logs/disk.txt
           free -h | tee logs/memory.txt
+          export PATH="${ANDROID_HOME:?Android SDK root missing}/cmdline-tools/latest/bin:$PATH"
+          command -v sdkmanager
           sdkmanager "ndk;$NDK_VERSION"
       - name: Unmodified upstream baseline
         shell: bash
