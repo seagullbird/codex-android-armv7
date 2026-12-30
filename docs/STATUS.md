@@ -7,7 +7,7 @@ Local validation evidence: shell syntax, Python AST, YAML parse, mock app-server
 ## First CI run
 
 - [Run #1](https://github.com/seagullbird/codex-android-armv7/actions/runs/52851751142) was successfully dispatched with the pinned revision above and workflow commit `bc65346d235344cebedf595fc8654dbc9fc15e43`.
-- As of 2026-12-30 23:05 UTC, attempt 1 remains **queued**: both `android-probe` and `codex-build` have no started steps, logs or artifacts. This is still the only Actions run; candidate runtime smoke is gated on both jobs succeeding.
+- Attempt 1 failed before compilation. Both [probe](https://github.com/seagullbird/codex-android-armv7/actions/runs/52851751142/job/163610891427) and [build](https://github.com/seagullbird/codex-android-armv7/actions/runs/52851751142/job/163610892054) exited 127 at SDK manager lookup. Smoke was skipped. Artifact 18286779220 contains build diagnostics only.
 - The interactive cloud host cannot substitute for these jobs: it has no Android SDK/NDK, ADB, QEMU, or accessible KVM.
 - Source review and package findings are checkpointed in [RUNTIME_AND_PACKAGING.md](RUNTIME_AND_PACKAGING.md). A later Android lifecycle gate is staged in [repeat-runtime-smoke.sh](../scripts/repeat-runtime-smoke.sh); local shell syntax and existing synthetic harness pass, but the new gate has not run on Android.
 
@@ -19,13 +19,13 @@ Local validation evidence: shell syntax, Python AST, YAML parse, mock app-server
 
 ## Next checkpoint
 
-Hosted runner allocation is the external build blocker. Do not dispatch duplicate runs or infer a compiler/emulator failure without logs. When scheduling advances, fetch the existing run's job steps/logs/artifacts. The reported hardware preflight is now recorded; confirm fresh worker availability and approved artifact access when a cloud-verified candidate exists, before hardware testing. No verified candidate is available and no cost increase is authorized.
+SDK lookup failure observed once. [Fix 442043c](https://github.com/seagullbird/codex-android-armv7/commit/442043c135d91025424482f88ba7198434f0cf04) prepends the runner SDK command-line tools directory in both jobs. Offline YAML parse and bash -n passed. Both snippets passed mock tests for a spaced SDK root with exact NDK argument, PATH fallback, missing tool and missing root. No Android execution inferred. Next step is request 01 after run 52851751142. Check Actions before recovery.
 
 ## Automation checkpoint
 
 [Operation and recovery](AUTOMATION.md) · [draft event channel](https://github.com/seagullbird/codex-android-armv7/pull/2) · [relay probe](https://github.com/seagullbird/codex-android-armv7/actions/runs/52861811494).
 
-The prior [prefix ACK](https://github.com/seagullbird/codex-android-armv7/issues/1#issuecomment-8237734782) establishes message delivery only. A direct PR ping triggered a background run. The separate Issue relay probe and the initial build were queued at the 23:29 UTC check. A locked iPad wake, full relay round trip and hardware execution are unconfirmed. 8 offline automation tests and 6 integrity tests passed, plus the synthetic harness. No new build requested. Continue from the actual initial run when it finishes.
+The [relay probe](https://github.com/seagullbird/codex-android-armv7/pull/2#issuecomment-8238489455) reached the PR and received an eyes acknowledgment. The [CI event](https://github.com/seagullbird/codex-android-armv7/pull/2#issuecomment-8238496301) matches the completed run. iPad wake and device execution remain unverified.
 
 ## Active claim
 
