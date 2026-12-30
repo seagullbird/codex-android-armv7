@@ -20,3 +20,9 @@ Local validation evidence: shell syntax, Python AST, YAML parse, mock app-server
 ## Next checkpoint
 
 Hosted runner allocation is the external build blocker. Do not dispatch duplicate runs or infer a compiler/emulator failure without logs. When scheduling advances, fetch the existing run's job steps/logs/artifacts. The reported hardware preflight is now recorded; confirm fresh worker availability and approved artifact access when a cloud-verified candidate exists, before hardware testing. No verified candidate is available and no cost increase is authorized.
+
+## Automation checkpoint
+
+[Operation and recovery](AUTOMATION.md) · [draft event channel](https://github.com/seagullbird/codex-android-armv7/pull/2) · [relay probe](https://github.com/seagullbird/codex-android-armv7/actions/runs/52861811494).
+
+The prior [prefix ACK](https://github.com/seagullbird/codex-android-armv7/issues/1#issuecomment-8237734782) establishes message delivery only. A direct PR ping triggered a background run. The separate Issue relay probe and the initial build were queued at the 23:29 UTC check. A locked iPad wake, full relay round trip and hardware execution are unconfirmed. 8 offline automation tests and 6 integrity tests passed, plus the synthetic harness. No new build requested. Continue from the actual initial run when it finishes.
