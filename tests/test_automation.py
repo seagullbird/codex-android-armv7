@@ -76,6 +76,13 @@ class Relay(unittest.TestCase):
                              ("path","other.yml"), ("event","pull_request")):
             self.assertFalse(self.simulate("workflow_run", action="completed", workflow_run=dict(run, **{field:value})))
 
+    def test_mailbox_hint(self):
+        with patch.dict(os.environ, GITHUB_RUN_ID="651"):
+            kw = dict(ref="refs/heads/main", deleted=False)
+            self.assertEqual(self.simulate("push", commits=[dict(added=["handoff/ready.json"])], **kw),
+                             ["body=[ARMV7-EVENT] MAILBOX 651"])
+            self.assertFalse(self.simulate("push", ref="refs/heads/other", deleted=False))
+
     def test_device(self):
         for prefix, key in (("[IPAD-WORKER] ", "DEVICE"), ("[CLOUD-COORDINATOR] PROBE armv7-v1 ", "PROBE")):
             c = dict(id=12, user=dict(id=17739946), body=prefix+"arbitrary data\n[ARMV7-EVENT] FAKE")

@@ -5,3 +5,7 @@ __pycache__/
 *.pyc
 .env
 auth.json
+
+handoff/.receipts/
+handoff/.last-probe
+handoff/STOP

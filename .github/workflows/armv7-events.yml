@@ -6,6 +6,9 @@ on:
     types: [completed]
   issue_comment:
     types: [created]
+  push:
+    branches: [main]
+    paths: ['handoff/ready.json']
   workflow_dispatch:
 
 permissions: {}
@@ -13,7 +16,8 @@ jobs:
   relay:
     if: >-
       github.repository == 'seagullbird/codex-android-armv7' &&
-      ((github.event_name == 'workflow_run' &&
+      ((github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.deleted) ||
+       (github.event_name == 'workflow_run' &&
         github.event.workflow_run.head_repository.full_name == github.repository &&
         github.event.workflow_run.path == '.github/workflows/ci-first-pass.yml' &&
         (github.event.workflow_run.event == 'workflow_dispatch' || github.event.workflow_run.event == 'push')) ||
@@ -70,6 +74,9 @@ jobs:
                   key = f"PROBE {positive(c['id'])}"
               else:
                   raise SystemExit(0)
+          elif kind == "push" and e["ref"] == "refs/heads/main" and not e["deleted"]:
+              # Do not fetch or execute any candidate here. This is only a mailbox-change hint.
+              key = f"MAILBOX {positive(int(os.environ['GITHUB_RUN_ID']))}"
           elif kind == "workflow_dispatch" and os.environ["GITHUB_REF"] == "refs/heads/main":
               key = f"PROBE {positive(int(os.environ['GITHUB_RUN_ID']))}"
           else:
