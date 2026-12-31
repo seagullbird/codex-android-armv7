@@ -35,3 +35,13 @@ variant, count = re.subn(r'DENY_SYSCALL\(__NR_[A-Za-z0-9_]+\),', '', variant)
 if count < 25:
     raise ValueError('unexpected deny rule count')
 (out / 'seccomp-variant-allow.c').write_text(variant, encoding='utf-8')
+
+flags = [('accmode', 'O_ACCMODE'), ('create', 'O_CREAT'), ('trunc', 'O_TRUNC'),
+         ('append', 'O_APPEND'), ('tmpfile', '(O_TMPFILE & ~O_DIRECTORY)')]
+original = '#define WRITE_FLAGS (' + ' | '.join(value for _, value in flags) + ')'
+if text.count(original) != 1:
+    raise ValueError('unexpected open flag mask')
+for name, _ in flags:
+    replacement = '#define WRITE_FLAGS (' + ' | '.join(value for key, value in flags if key != name) + ')'
+    variant = text.replace(original, replacement, 1)
+    (out / ('seccomp-variant-' + name + '.c')).write_text(variant, encoding='utf-8')
