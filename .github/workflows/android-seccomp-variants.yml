@@ -7,6 +7,7 @@ on:
       - 'scripts/generate-seccomp-variants.py'
       - 'scripts/generate-seccomp-hardening.py'
       - 'scripts/generate-seccomp-diagnostics.py'
+      - 'scripts/generate-seccomp-counterexamples.py'
 permissions:
   contents: read
 jobs:
@@ -29,6 +30,7 @@ jobs:
           python3 scripts/generate-seccomp-variants.py tests/seccomp-restricted-probe.c out/generated
           python3 scripts/generate-seccomp-hardening.py tests/seccomp-restricted-probe.c out/generated
           python3 scripts/generate-seccomp-diagnostics.py out/generated/seccomp-variant-hardened.c out/generated
+          python3 scripts/generate-seccomp-counterexamples.py out/generated/seccomp-variant-hardened-noshared.c out/generated
           for source in out/generated/*.c; do
             name=$(basename "$source" .c)
             "$cc" -Wall -Wextra -Werror -O2 -fPIE -pie "$source" -o "out/$name"
@@ -36,7 +38,7 @@ jobs:
             sha256sum "out/$name" > "out/$name-SHA256.txt"
             sha256sum "$source" > "out/$name-SOURCE-SHA256.txt"
           done
-          sha256sum scripts/generate-seccomp-variants.py scripts/generate-seccomp-hardening.py scripts/generate-seccomp-diagnostics.py tests/seccomp-restricted-probe.c > out/INPUT-SHA256.txt
+          sha256sum scripts/generate-seccomp-variants.py scripts/generate-seccomp-hardening.py scripts/generate-seccomp-diagnostics.py scripts/generate-seccomp-counterexamples.py tests/seccomp-restricted-probe.c > out/INPUT-SHA256.txt
           printf 'run_id=%s\ncommit=%s\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" > out/PROVENANCE.txt
       - uses: actions/upload-artifact@v4
         with:
