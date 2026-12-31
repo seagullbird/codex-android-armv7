@@ -25,7 +25,7 @@ import java.nio.charset.StandardCharsets;
 public final class NativeProbeActivity extends Activity {
     private static native boolean runNative(int fd, String path);
     private static native boolean runDirectory(int fd, String path);
-    private boolean done, bound;
+    private boolean done, bound, ordinary;
     private String nonce;
     private File secret, output, directory, workspaceFile;
     private String read(File file) throws Exception {
@@ -76,6 +76,7 @@ public final class NativeProbeActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         nonce = getIntent().getStringExtra("nonce");
+        ordinary = "ordinary".equals(getIntent().getStringExtra("mode"));
         if (nonce == null || !nonce.matches("[0-9a-f]{32}")) { finish(); return; }
         try {
             secret = new File(getFilesDir(), "private-native-probe");
@@ -86,9 +87,9 @@ public final class NativeProbeActivity extends Activity {
             try (FileOutputStream f = openFileOutput(output.getName(), MODE_PRIVATE)) { f.write(0); }
             if (!directory.mkdir()) throw new IllegalStateException("workspace creation failed");
             try (FileOutputStream f = new FileOutputStream(workspaceFile)) { f.write(0); }
-            Os.chmod(directory.getAbsolutePath(), 0777);
-            Os.chmod(workspaceFile.getAbsolutePath(), 0666);
-            bound = bindService(new Intent(this, IsolatedNative.class), connection, BIND_AUTO_CREATE);
+            Os.chmod(directory.getAbsolutePath(), ordinary ? 0700 : 0777);
+            Os.chmod(workspaceFile.getAbsolutePath(), ordinary ? 0600 : 0666);
+            bound = bindService(new Intent(this, ordinary ? WorkerNative.class : IsolatedNative.class), connection, BIND_AUTO_CREATE);
             if (!bound) finishProbe("{\"error\":\"bind_failed\"}");
             handler.postDelayed(() -> finishProbe("{\"error\":\"timeout\"}"), 15000);
         } catch (Exception e) { finishProbe("{\"error\":\"setup_failed\"}"); }
@@ -104,7 +105,7 @@ public final class NativeProbeActivity extends Activity {
         if (directory != null) directory.delete();
         finish();
     }
-    public static final class IsolatedNative extends Service {
+    public static class IsolatedNative extends Service {
         private final Messenger incoming = new Messenger(new Handler(Looper.getMainLooper(), msg -> {
             Bundle result = new Bundle();
             try {
@@ -138,4 +139,5 @@ public final class NativeProbeActivity extends Activity {
         }));
         @Override public IBinder onBind(Intent intent) { return incoming.getBinder(); }
     }
+    public static final class WorkerNative extends IsolatedNative { }
 }
