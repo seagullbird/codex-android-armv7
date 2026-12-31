@@ -50,3 +50,8 @@ The [relay probe](https://github.com/seagullbird/codex-android-armv7/pull/2#issu
 - [Run 52870903438](https://github.com/seagullbird/codex-android-armv7/actions/runs/52870903438) passed authorization and Android probe (18290397428). The [build log](https://github.com/seagullbird/codex-android-armv7/actions/runs/52870903438/job/163675901505) shows three Android MXC guards and compilation advanced to codex-exec-server. E0308/E0277 at seven sites in no_follow/unix.rs (327–336 and 420–427), u32 stat mode vs u16 libc constants. First occurrence. Build evidence 18291757958, smoke skipped.
 - [Fix](https://github.com/seagullbird/codex-android-armv7/commit/b3f7ded08f597f696d6ee33b3337c853c017ad21) widens only those constants via u32::from in the ARMv7 checkout. Local bash -n and synthetic seven-site transformation passed, with repeated, changed, shifted and truncated input rejected without writes. Python model checked symlink, directory and regular file classification across 65,536 low modes with high bits set. No local Rust build. Verify earlier overlays, android-stat.patch, compilation and candidate smoke in request 04. No retry or handoff.
 - CI:52870903438:1 processed. Automatic request 04/08 [5da9aa9](https://github.com/seagullbird/codex-android-armv7/commit/5da9aa90c7225796df03f7a999f0b058b294a26e) confirmed queued on Actions as [run 52873646785](https://github.com/seagullbird/codex-android-armv7/actions/runs/52873646785). Await its result before further changes.
+
+
+## Active recovery claim
+
+- `CI:52873646785:1` claimed by `cloud-coordinator-52873646785-20261231T014400Z` at `2026-12-31T01:44:00Z`; inspecting the failed ARMv7 build and applying the smallest verified compatibility fix. Lease must not be duplicated while active.
