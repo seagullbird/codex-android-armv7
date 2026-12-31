@@ -20,10 +20,16 @@ public final class ProviderProbe extends ContentProvider {
     @Override public boolean onCreate() { return true; }
     @Override public Bundle call(String method, String arg, Bundle extras) {
         requireShell();
-        if (!"ping".equals(method)) throw new IllegalArgumentException("unknown method");
-        Bundle result = new Bundle();
-        result.putString("result", "shell-provider-probe-ok");
-        return result;
+        if ("ping".equals(method)) {
+            Bundle result = new Bundle();
+            result.putString("result", "shell-provider-probe-ok");
+            return result;
+        }
+        if ("probe-exec".equals(method)) {
+            try { return ExecProbe.run(getContext(), extras == null ? null : extras.getString("operation")); }
+            catch (Exception e) { throw new IllegalStateException("probe failed"); }
+        }
+        throw new IllegalArgumentException("unknown method");
     }
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         requireShell();
