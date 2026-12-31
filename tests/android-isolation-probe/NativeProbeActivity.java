@@ -13,9 +13,11 @@ import android.os.Message;
 import android.os.Messenger;
 import android.os.ParcelFileDescriptor;
 import android.system.Os;
+import android.system.OsConstants;
 import android.util.Log;
 import org.json.JSONObject;
 import java.io.File;
+import java.io.FileDescriptor;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -31,6 +33,11 @@ public final class NativeProbeActivity extends Activity {
         int length;
         try (FileInputStream in = new FileInputStream(file)) { length = in.read(bytes); }
         return length > 0 ? new String(bytes, 0, length, StandardCharsets.UTF_8) : "";
+    }
+    private ParcelFileDescriptor openDirectory() throws Exception {
+        FileDescriptor raw = Os.open(directory.getAbsolutePath(), OsConstants.O_RDONLY | OsConstants.O_DIRECTORY | OsConstants.O_CLOEXEC, 0);
+        try { return ParcelFileDescriptor.dup(raw); }
+        finally { Os.close(raw); }
     }
     private final Handler handler = new Handler(Looper.getMainLooper(), message -> {
         if (done) return true;
@@ -50,8 +57,7 @@ public final class NativeProbeActivity extends Activity {
         @Override public void onServiceConnected(ComponentName name, IBinder binder) {
             try (ParcelFileDescriptor fd = ParcelFileDescriptor.open(output,
                     ParcelFileDescriptor.MODE_WRITE_ONLY | ParcelFileDescriptor.MODE_TRUNCATE);
-                 ParcelFileDescriptor dir = ParcelFileDescriptor.open(directory,
-                    ParcelFileDescriptor.MODE_READ_ONLY)) {
+                 ParcelFileDescriptor dir = openDirectory()) {
                 Bundle data = new Bundle();
                 data.putInt("parent_uid", android.os.Process.myUid());
                 data.putString("private_path", secret.getAbsolutePath());
@@ -61,7 +67,7 @@ public final class NativeProbeActivity extends Activity {
                 message.setData(data);
                 message.replyTo = reply;
                 new Messenger(binder).send(message);
-            } catch (Exception e) { finishProbe("{\"error\":\"request_failed\"}"); }
+            } catch (Exception e) { finishProbe("{\"error\":\"request_" + e.getClass().getSimpleName() + "\"}"); }
         }
         @Override public void onServiceDisconnected(ComponentName name) {
             finishProbe("{\"error\":\"service_disconnected\"}");
@@ -80,8 +86,6 @@ public final class NativeProbeActivity extends Activity {
             try (FileOutputStream f = openFileOutput(output.getName(), MODE_PRIVATE)) { f.write(0); }
             if (!directory.mkdir()) throw new IllegalStateException("workspace creation failed");
             try (FileOutputStream f = new FileOutputStream(workspaceFile)) { f.write(0); }
-            // The containing app-private directory remains private. Only the fresh
-            // synthetic workspace and marker are opened to the isolated UID.
             Os.chmod(directory.getAbsolutePath(), 0777);
             Os.chmod(workspaceFile.getAbsolutePath(), 0666);
             bound = bindService(new Intent(this, IsolatedNative.class), connection, BIND_AUTO_CREATE);
