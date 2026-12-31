@@ -2,7 +2,7 @@
 
 Initial CI and synthetic harness prepared. The first baseline is pinned to openai/codex commit `cfbdbdcc4a6308425c91e70d30fca332f1bdd530`, whose toolchain is Rust 1.99.1.
 
-Local validation evidence: shell syntax, Python AST, YAML parse, mock app-server initialize handshake (positive and early-exit negative test) passed; ELF gate correctly rejected local x86_64 /bin/ls. These results validate the harness only. No ARMv7 binary or runtime test result exists yet.
+Local validation evidence: shell syntax, Python AST, YAML parse, mock app-server initialize handshake (positive and early-exit negative test) passed; ELF gate correctly rejected local x86_64 /bin/ls. These results validate the harness only. The ARMv7 C probe has since passed. No Codex runtime result exists yet.
 
 ## First CI run
 
@@ -19,7 +19,7 @@ Local validation evidence: shell syntax, Python AST, YAML parse, mock app-server
 
 ## Next checkpoint
 
-SDK lookup failure observed once. [Fix 442043c](https://github.com/seagullbird/codex-android-armv7/commit/442043c135d91025424482f88ba7198434f0cf04) prepends the runner SDK command-line tools directory in both jobs. Offline YAML parse and bash -n passed. Both snippets passed mock tests for a spaced SDK root with exact NDK argument, PATH fallback, missing tool and missing root. No Android execution inferred. Inspect the authorization job and both NDK steps when the new run finishes.
+SDK lookup failure observed once. [Fix 442043c](https://github.com/seagullbird/codex-android-armv7/commit/442043c135d91025424482f88ba7198434f0cf04) prepends the runner SDK command-line tools directory in both jobs. Offline YAML parse and bash -n passed. Both snippets passed mock tests for a spaced SDK root with exact NDK argument, PATH fallback, missing tool and missing root. No Android execution inferred. Request 01 cleared the authorization and SDK steps.
 
 ## Automation checkpoint
 
@@ -29,7 +29,14 @@ The [relay probe](https://github.com/seagullbird/codex-android-armv7/pull/2#issu
 
 ## Processed events
 
-- CI:52851751142:1 processed. Automatic request 01/08 [9cab0d2](https://github.com/seagullbird/codex-android-armv7/commit/9cab0d27a010721af7a90d5ecb5346e636472734) was confirmed queued on the Actions page as [run 52865861987](https://github.com/seagullbird/codex-android-armv7/actions/runs/52865861987). Await its result. No same-commit retry or hardware handoff.
+- CI:52851751142:1 processed. Automatic request 01/08 [9cab0d2](https://github.com/seagullbird/codex-android-armv7/commit/9cab0d27a010721af7a90d5ecb5346e636472734) was confirmed queued on the Actions page as [run 52865861987](https://github.com/seagullbird/codex-android-armv7/actions/runs/52865861987). Concluded with a CLI build failure. No same-commit retry or hardware handoff.
+
+## Request 01 results (2026-12-31 UTC)
+
+- [Probe](https://github.com/seagullbird/codex-android-armv7/actions/runs/52865861987/job/163658916489) passed ELF32 ARM v7 and API 30 translated execution on the x86_64 emulator (32-bit pointers, shell UID 2000). Artifact 18288532056. This covers only the probe.
+- [Build](https://github.com/seagullbird/codex-android-armv7/actions/runs/52865861987/job/163658916475) failed with exit 101 in openssl-sys 0.9.118. No target OpenSSL was available via cross pkg-config. First occurrence. Artifact 18287973574. Candidate smoke skipped.
+- [Overlay](https://github.com/seagullbird/codex-android-armv7/commit/f0d29b7f9ab47b50c52e0dea22ff573944b569b5) and [CI integration](https://github.com/seagullbird/codex-android-armv7/commit/ec89ab7cfcd7f5fbed0fdebb8cf1f362b3efa464) enable vendoring only for the ARMv7 CLI in the disposable checkout, retaining locked source versions. Offline YAML and Bash syntax passed. Synthetic TOML cases passed for new and existing edges and rejection of version drift, missing source edge, wrong package and duplicate table. Actual upstream lock compatibility and compilation remain unverified.
+- Next step is request 02 after 52865861987. Verify the Actions page before recovery.
 
 ## Active claim
 
