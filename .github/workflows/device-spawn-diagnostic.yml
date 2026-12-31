@@ -1,0 +1,61 @@
+name: ARMv7 standalone hardware diagnostic
+on:
+  push:
+    branches: [main]
+    paths: ['handoff/diagnostics/spawn-v1-request.json']
+permissions:
+  contents: read
+concurrency:
+  group: armv7-standalone-spawn-v1
+  cancel-in-progress: false
+jobs:
+  build-probes:
+    if: github.repository == 'seagullbird/codex-android-armv7' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NDK_VERSION: '28.2.13676358'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Confirm single diagnostic request and source identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD)" = $'A\thandoff/diagnostics/spawn-v1-request.json'
+          python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          p = json.loads(Path('handoff/diagnostics/spawn-v1-request.json').read_text())
+          assert p == {'schema_version': 1, 'diagnostic_id': 'spawn-v1', 'scope': 'standalone-probes-only', 'base_sha': subprocess.check_output(['git', 'rev-parse', 'HEAD^'], text=True).strip()}
+          PY
+      - name: Compile only three small probes for Android API 30 ARMv7
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="${ANDROID_HOME:?Android SDK root missing}/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          if [[ ! -x "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi30-clang" ]]; then
+            sdkmanager "ndk;$NDK_VERSION"
+          fi
+          source scripts/ndk-env.sh
+          mkdir -p diagnostic-payload
+          "$CC_armv7_linux_androideabi" -O2 -std=c11 -pthread tests/android_probe.c -o diagnostic-payload/probe -latomic
+          "$CC_armv7_linux_androideabi" -O2 -std=c11 -Wall -Wextra -Werror tests/spawn_capabilities.c -o diagnostic-payload/spawn-capabilities -ldl
+          "$CC_armv7_linux_androideabi" -O2 -std=c11 -Wall -Wextra -Werror -pthread tests/device_spawn_matrix.c -o diagnostic-payload/spawn-matrix
+          for probe in probe spawn-capabilities spawn-matrix; do
+            bash scripts/validate-elf.sh "diagnostic-payload/$probe" > "diagnostic-payload/$probe.elf.txt"
+            grep -Eq 'Tag_CPU_arch: v7([[:space:]]|$)' "diagnostic-payload/$probe.elf.txt"
+          done
+          sha256sum tests/android_probe.c tests/spawn_capabilities.c tests/device_spawn_matrix.c scripts/validate-elf.sh scripts/ndk-env.sh > diagnostic-payload/SOURCE-SHA256SUMS
+          printf 'diagnostic_id=spawn-v1\nworkflow_sha=%s\nrun_id=%s\nrun_attempt=%s\nndk=%s\nandroid_api=30\nabi=armeabi-v7a\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$NDK_VERSION" > diagnostic-payload/PROVENANCE.txt
+          (cd diagnostic-payload && sha256sum probe spawn-capabilities spawn-matrix > SHA256SUMS)
+      - name: Upload diagnostic probes only (not Codex)
+        uses: actions/upload-artifact@v4
+        with:
+          name: armv7-spawn-v1-diagnostic-only
+          path: diagnostic-payload/
+          if-no-files-found: error
+          retention-days: 7
