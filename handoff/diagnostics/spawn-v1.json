@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "diagnostic_id": "spawn-v1",
+  "scope": "standalone-probes-only",
+  "owner_authorized": "isolated nonroot hardware diagnostic only; no candidate deployment",
+  "build_verified": "PASS",
+  "hardware_result": "PENDING",
+  "candidate_gate": "UNCHANGED_PAUSED",
+  "target": "armeabi-v7a",
+  "android_api": 30,
+  "required_uid": 2000,
+  "build_commit": "7a4e990c2f29306dd1bd847f07e48f1fe4bc53d4",
+  "workflow_path": ".github/workflows/device-spawn-diagnostic.yml",
+  "run_id": 52918085999,
+  "run_attempt": 1,
+  "artifact_id": 18310936050,
+  "artifact_url": "https://github.com/seagullbird/codex-android-armv7/actions/runs/52918085999/artifacts/18310936050",
+  "artifact_sha256": "ddbdc85e5ba6e9b83855a0c2b1473b7ba12084ad162f745a94bc6f1d46db060e",
+  "expires_utc": "2027-01-07T06:45:29Z",
+  "executable_sha256": {
+    "probe": "f9cf5eae99009f11e0de1f1565ad42cfeb1efbbe297c6a4a9927998eb11fab1b",
+    "spawn-capabilities": "b868413a236673e49e6bca76d77f5a67d26c87414ea1c486445836e620b03615",
+    "spawn-matrix": "bce80dc84455643009f1de2048a66b4b2f1539cf65ce3e6c31de67ff0963db25"
+  },
+  "source_sha256": {
+    "tests/android_probe.c": "bfdb82801d1e359e58a91e93ca613087975dc170af840aa708b759f2b11f3093",
+    "tests/spawn_capabilities.c": "8c0ea265431b47c86341bdaca17ae35500f46a271cf176516f68b236d8d31186",
+    "tests/device_spawn_matrix.c": "1f0027b628d34bdddb967e5e48e4a4511fa435e05839b18df256719efa3b8f31",
+    "scripts/validate-elf.sh": "cc2921556a889748ecc68c752124f0b10b3cfbce2a7730aeac851185a83c0656",
+    "scripts/ndk-env.sh": "0b67efc9df93f375665704b1f08df94b91e29e9af63ea73a28c82c4e7535dae8"
+  },
+  "test_plan": "handoff/diagnostics/spawn-v1-protocol.md"
+}
