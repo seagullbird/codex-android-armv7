@@ -1,0 +1,64 @@
+name: Android app-UID exec-server diagnostic
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-worker-exec-test.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build-probe:
+    if: github.repository == 'seagullbird/codex-android-armv7' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download pinned experimental CLI from its completed build
+        uses: actions/download-artifact@v4
+        with:
+          name: unverified-codex-cli
+          path: work/previous
+          github-token: ${{ github.token }}
+          repository: seagullbird/codex-android-armv7
+          run-id: 52933832027
+      - name: Verify executable, build and sign the temporary APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' '68db1034b7449af290636df3bc9cf5aacc8c05a7619e06a3c3596e6f65d0fc71' work/previous/codex | sha256sum -c -
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          ndk="$ANDROID_HOME/ndk/28.2.13676358"
+          if [[ ! -x "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi30-clang" ]]; then sdkmanager 'ndk;28.2.13676358'; fi
+          toolchain="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          build_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          platform=$(find "$ANDROID_HOME/platforms" -mindepth 1 -maxdepth 1 -type d -name 'android-*' | sort -V | tail -n 1)
+          test -x "$build_tools/aapt" && test -x "$build_tools/d8" && test -x "$build_tools/apksigner"
+          test -f "$platform/android.jar"
+          mkdir -p work/classes work/dex work/apk/lib/armeabi-v7a output
+          src=tests/android-isolation-probe
+          javac -source 8 -target 8 -classpath "$platform/android.jar" -d work/classes "$src/"*.java
+          "$build_tools/d8" --min-api 30 --lib "$platform/android.jar" --output work/dex $(find work/classes -name '*.class' -print)
+          "$toolchain/armv7a-linux-androideabi30-clang" -Wall -Wextra -Werror -O2 -shared -fPIC "$src/native-fd-probe.c" -o work/apk/lib/armeabi-v7a/libarmv7_jni.so
+          "$toolchain/armv7a-linux-androideabi30-clang" -Wall -Wextra -Werror -O2 -fPIE -pie "$src/native-child.c" -o work/apk/lib/armeabi-v7a/libarmv7_child.so
+          "$toolchain/llvm-strip" --strip-debug work/previous/codex -o work/apk/lib/armeabi-v7a/libcodex_worker.so
+          bash scripts/validate-elf.sh work/apk/lib/armeabi-v7a/libcodex_worker.so > output/WORKER-ELF.txt
+          sha256sum work/apk/lib/armeabi-v7a/libcodex_worker.so > output/WORKER-SHA256.txt
+          "$build_tools/aapt" package -f -M "$src/AndroidManifest.xml" -I "$platform/android.jar" -F work/unsigned.apk
+          (cd work/dex && zip -q ../unsigned.apk classes.dex)
+          (cd work/apk && zip -q ../unsigned.apk lib/armeabi-v7a/*.so)
+          "$build_tools/zipalign" -f 4 work/unsigned.apk work/aligned.apk
+          keytool -genkeypair -keystore work/probe.jks -storepass temporary -keypass temporary -alias probe -dname 'CN=Temporary Android Probe' -keyalg RSA -keysize 2048 -validity 2 -noprompt >/dev/null 2>&1
+          "$build_tools/apksigner" sign --ks work/probe.jks --ks-pass pass:temporary --key-pass pass:temporary --out output/isolation-probe.apk work/aligned.apk
+          "$build_tools/apksigner" verify output/isolation-probe.apk
+          sha256sum output/isolation-probe.apk | tee output/APK-SHA256.txt
+          sha256sum "$src/AndroidManifest.xml" "$src/"*.java "$src/native-fd-probe.c" "$src/native-child.c" > output/SOURCE-SHA256.txt
+          printf 'run_id=%s\ncommit=%s\nbase_cli_run=52933832027\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" > output/PROVENANCE.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-exec-server-diagnostic
+          path: output/
+          if-no-files-found: error
+          retention-days: 7
