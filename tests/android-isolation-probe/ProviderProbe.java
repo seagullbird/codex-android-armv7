@@ -30,6 +30,10 @@ public final class ProviderProbe extends ContentProvider {
             try { return DuplexProbe.start(); }
             catch (Exception e) { throw new IllegalStateException("duplex probe failed"); }
         }
+        if ("exec-server-start".equals(method)) {
+            try { return DuplexProbe.startServer(getContext()); }
+            catch (Exception e) { throw new IllegalStateException("exec-server probe failed"); }
+        }
         if ("probe-exec".equals(method)) {
             try { return ExecProbe.run(getContext(), extras == null ? null : extras.getString("operation")); }
             catch (Exception e) { throw new IllegalStateException("probe failed"); }
