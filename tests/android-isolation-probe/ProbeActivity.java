@@ -5,6 +5,7 @@ import android.app.Service;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
@@ -35,18 +36,15 @@ public final class ProbeActivity extends Activity {
             Bundle result = msg.getData();
             byte[] bytes = new byte[MARKER.length];
             int read;
-            try (FileInputStream in = new FileInputStream(sharedFdFile)) {
-                read = in.read(bytes);
-            }
+            try (FileInputStream in = new FileInputStream(sharedFdFile)) { read = in.read(bytes); }
             JSONObject report = new JSONObject();
             report.put("isolated_uid", result.getBoolean("isolated_uid"));
             report.put("private_file_denied", result.getBoolean("private_file_denied"));
             report.put("fd_write", read == MARKER.length && java.util.Arrays.equals(bytes, MARKER));
             report.put("spawn_id", result.getBoolean("spawn_id"));
+            report.put("provider_denied", result.getBoolean("provider_denied"));
             finishProbe(report.toString());
-        } catch (Exception e) {
-            finishProbe("{\"error\":\"result_read_failed\"}");
-        }
+        } catch (Exception e) { finishProbe("{\"error\":\"result_read_failed\"}"); }
         return true;
     });
     private final Messenger reply = new Messenger(handler);
@@ -64,39 +62,28 @@ public final class ProbeActivity extends Activity {
                 request.replyTo = reply;
                 new Messenger(binder).send(request);
                 fd.close();
-            } catch (Exception e) {
-                finishProbe("{\"error\":\"request_failed\"}");
-            }
+            } catch (Exception e) { finishProbe("{\"error\":\"request_failed\"}"); }
         }
         @Override public void onServiceDisconnected(ComponentName name) {
             finishProbe("{\"error\":\"service_disconnected\"}");
         }
     };
-
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         nonce = getIntent().getStringExtra("nonce");
-        if (nonce == null || !nonce.matches("[0-9a-f]{32}")) {
-            finish();
-            return;
-        }
+        if (nonce == null || !nonce.matches("[0-9a-f]{32}")) { finish(); return; }
         try {
             privateFile = new File(getFilesDir(), "private-probe");
             sharedFdFile = new File(getFilesDir(), "fd-probe");
             try (FileOutputStream out = openFileOutput(privateFile.getName(), MODE_PRIVATE)) {
                 out.write("private-probe".getBytes(StandardCharsets.UTF_8));
             }
-            try (FileOutputStream out = openFileOutput(sharedFdFile.getName(), MODE_PRIVATE)) {
-                out.write(0);
-            }
+            try (FileOutputStream out = openFileOutput(sharedFdFile.getName(), MODE_PRIVATE)) { out.write(0); }
             bound = bindService(new Intent(this, IsolatedProbe.class), connection, BIND_AUTO_CREATE);
             if (!bound) finishProbe("{\"error\":\"bind_failed\"}");
             handler.postDelayed(() -> finishProbe("{\"error\":\"timeout\"}"), 15000);
-        } catch (Exception e) {
-            finishProbe("{\"error\":\"setup_failed\"}");
-        }
+        } catch (Exception e) { finishProbe("{\"error\":\"setup_failed\"}"); }
     }
-
     private void finishProbe(String result) {
         if (done) return;
         done = true;
@@ -106,7 +93,6 @@ public final class ProbeActivity extends Activity {
         if (sharedFdFile != null) sharedFdFile.delete();
         finish();
     }
-
     public static final class IsolatedProbe extends Service {
         private final Messenger incoming = new Messenger(new Handler(Looper.getMainLooper(), msg -> {
             Bundle result = new Bundle();
@@ -120,10 +106,14 @@ public final class ProbeActivity extends Activity {
                     ignored.read();
                 } catch (Exception e) { denied = true; }
                 result.putBoolean("private_file_denied", denied);
+                boolean providerDenied = false;
+                try {
+                    getContentResolver().call(Uri.parse("content://com.seagullbird.armv7isoprobe.probe"), "ping", null, null);
+                } catch (SecurityException e) { providerDenied = true; }
+                result.putBoolean("provider_denied", providerDenied);
                 ParcelFileDescriptor fd = data.getParcelable("fd");
                 try (ParcelFileDescriptor.AutoCloseOutputStream out = new ParcelFileDescriptor.AutoCloseOutputStream(fd)) {
-                    out.write(MARKER);
-                    out.flush();
+                    out.write(MARKER); out.flush();
                 }
                 boolean spawn = false;
                 Process child = null;
@@ -134,21 +124,15 @@ public final class ProbeActivity extends Activity {
                         int n = child.getInputStream().read(bytes);
                         spawn = n > 0 && Integer.toString(uid).equals(new String(bytes, 0, n, StandardCharsets.UTF_8).trim());
                     }
-                } catch (Exception ignored) {
-                    spawn = false;
-                } finally {
-                    if (child != null) child.destroy();
-                }
+                } catch (Exception ignored) { spawn = false; }
+                finally { if (child != null) child.destroy(); }
                 result.putBoolean("spawn_id", spawn);
                 Message response = Message.obtain(null, 2);
                 response.setData(result);
                 msg.replyTo.send(response);
             } catch (Exception ignored) {
-                try {
-                    Message response = Message.obtain(null, 2);
-                    response.setData(result);
-                    msg.replyTo.send(response);
-                } catch (Exception alsoIgnored) { }
+                try { Message response = Message.obtain(null, 2); response.setData(result); msg.replyTo.send(response); }
+                catch (Exception alsoIgnored) { }
             }
             return true;
         }));
