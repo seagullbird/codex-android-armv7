@@ -22,8 +22,8 @@ case "$payload" in *'"stdout":"'*'"stderr":"'*|*'"stderr":"'*'"stdout":"'*) ;; *
 out=$(printf '%s' "$payload" | sed -n 's/.*"stdout":"\([A-Za-z0-9_-]*\)".*/\1/p')
 err=$(printf '%s' "$payload" | sed -n 's/.*"stderr":"\([A-Za-z0-9_-]*\)".*/\1/p')
 status=$(printf '%s' "$payload" | sed -n 's/.*"exitCode":\(-\{0,1\}[0-9][0-9]*\).*/\1/p')
-timeout=$(printf '%s' "$payload" | sed -n 's/.*"timedOut":\(true\|false\).*/\1/p')
-truncated=$(printf '%s' "$payload" | sed -n 's/.*"truncated":\(true\|false\).*/\1/p')
+timeout=$(printf '%s' "$payload" | sed -n 's/.*"timedOut":\([a-z]*\).*/\1/p')
+truncated=$(printf '%s' "$payload" | sed -n 's/.*"truncated":\([a-z]*\).*/\1/p')
 case "$status" in ''|*[!0-9]*) echo 'invalid worker status' >&2; exit 125;; esac
 case "$timeout:$truncated" in true:true|true:false|false:true|false:false) ;; *) echo 'invalid worker flags' >&2; exit 125;; esac
 decode "$out" || { echo 'invalid worker stdout' >&2; exit 125; }
