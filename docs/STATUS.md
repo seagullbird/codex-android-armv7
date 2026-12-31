@@ -37,3 +37,7 @@ The [relay probe](https://github.com/seagullbird/codex-android-armv7/pull/2#issu
 - [Build](https://github.com/seagullbird/codex-android-armv7/actions/runs/52865861987/job/163658916475) failed with exit 101 in openssl-sys 0.9.118. No target OpenSSL was available via cross pkg-config. First occurrence. Artifact 18287973574. Candidate smoke skipped.
 - [Overlay](https://github.com/seagullbird/codex-android-armv7/commit/f0d29b7f9ab47b50c52e0dea22ff573944b569b5) and [CI integration](https://github.com/seagullbird/codex-android-armv7/commit/ec89ab7cfcd7f5fbed0fdebb8cf1f362b3efa464) enable vendoring only for the ARMv7 CLI in the disposable checkout, retaining locked source versions. Offline YAML and Bash syntax passed. Synthetic TOML cases passed for new and existing edges and rejection of version drift, missing source edge, wrong package and duplicate table. Actual upstream lock compatibility and compilation remain unverified.
 - CI:52865861987:1 processed. Automatic request 02/08 [023f700](https://github.com/seagullbird/codex-android-armv7/commit/023f700dfe19e4926a5b71a84419e81c8d992169) confirmed in progress on Actions as [run 52867677444](https://github.com/seagullbird/codex-android-armv7/actions/runs/52867677444). Check the overlay diff, build log and smoke gates on completion. No same-commit retry or hardware handoff.
+
+## Active claim
+
+CI:52867677444:1 | lease fa1c0f22-04b0-11f2-9573-d64a813b84ec-b0thajzud6s | 2026-12-31 00:29:06 UTC
