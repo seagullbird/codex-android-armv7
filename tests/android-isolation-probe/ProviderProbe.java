@@ -7,6 +7,7 @@ import android.net.Uri;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
+import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.util.concurrent.TimeUnit;
@@ -26,9 +27,19 @@ public final class ProviderProbe extends ContentProvider {
     }
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         requireShell();
-        if (!"r".equals(mode) || !"/id".equals(uri.getPath())) throw new FileNotFoundException();
+        if (!"r".equals(mode)) throw new FileNotFoundException();
+        final File workspace;
+        final ProcessBuilder builder;
+        if ("/id".equals(uri.getPath())) {
+            workspace = null;
+            builder = new ProcessBuilder("/system/bin/id", "-u");
+        } else if ("/work".equals(uri.getPath())) {
+            workspace = new File(getContext().getFilesDir(), "provider-work-probe");
+            if (!workspace.mkdir()) throw new FileNotFoundException("workspace unavailable");
+            builder = new ProcessBuilder("/system/bin/sh", "-c", "printf provider-work-ok > marker; cat marker").directory(workspace);
+        } else { throw new FileNotFoundException(); }
         try {
-            final Process child = new ProcessBuilder("/system/bin/id", "-u").redirectErrorStream(true).start();
+            final Process child = builder.redirectErrorStream(true).start();
             final ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
             new Thread(() -> {
                 try (InputStream in = child.getInputStream();
@@ -38,10 +49,16 @@ public final class ProviderProbe extends ContentProvider {
                     while ((n = in.read(bytes)) != -1) out.write(bytes, 0, n);
                     child.waitFor(5, TimeUnit.SECONDS);
                 } catch (Exception ignored) { }
-                finally { child.destroy(); }
+                finally {
+                    child.destroy();
+                    if (workspace != null) { new File(workspace, "marker").delete(); workspace.delete(); }
+                }
             }, "probe-pipe").start();
             return pipe[0];
-        } catch (Exception e) { throw new FileNotFoundException("probe unavailable"); }
+        } catch (Exception e) {
+            if (workspace != null) workspace.delete();
+            throw new FileNotFoundException("probe unavailable");
+        }
     }
     @Override public Cursor query(Uri u, String[] p, String s, String[] a, String o) { return null; }
     @Override public String getType(Uri u) { return null; }
