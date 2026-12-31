@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/android-seccomp-variants.yml'
       - 'scripts/generate-seccomp-variants.py'
+      - 'scripts/generate-seccomp-hardening.py'
 permissions:
   contents: read
 jobs:
@@ -25,6 +26,7 @@ jobs:
           if [[ ! -x "$cc" ]]; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;28.2.13676358'; fi
           mkdir -p out/generated
           python3 scripts/generate-seccomp-variants.py tests/seccomp-restricted-probe.c out/generated
+          python3 scripts/generate-seccomp-hardening.py tests/seccomp-restricted-probe.c out/generated
           for source in out/generated/*.c; do
             name=$(basename "$source" .c)
             "$cc" -Wall -Wextra -Werror -O2 -fPIE -pie "$source" -o "out/$name"
@@ -32,7 +34,7 @@ jobs:
             sha256sum "out/$name" > "out/$name-SHA256.txt"
             sha256sum "$source" > "out/$name-SOURCE-SHA256.txt"
           done
-          sha256sum scripts/generate-seccomp-variants.py tests/seccomp-restricted-probe.c > out/INPUT-SHA256.txt
+          sha256sum scripts/generate-seccomp-variants.py scripts/generate-seccomp-hardening.py tests/seccomp-restricted-probe.c > out/INPUT-SHA256.txt
           printf 'run_id=%s\ncommit=%s\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" > out/PROVENANCE.txt
       - uses: actions/upload-artifact@v4
         with:
