@@ -22,7 +22,7 @@ elif [[ "$mode" == candidate ]]; then
   adb shell -T "$cmd --help" | tee "$root/logs/codex-help.txt"
   adb shell -T "$cmd app-server --help" | tee "$root/logs/app-server-help.txt"
   adb shell -T "$cmd remote-control --help" | tee "$root/logs/remote-control-help.txt"
-  python3 "$root/scripts/rpc-smoke.py" --output "$root/logs/app-server-rpc.jsonl" -- adb shell -T "$cmd app-server"
+  python3 "$root/scripts/rpc-smoke.py" --output "$root/logs/app-server-rpc.jsonl" -- adb shell -T "$cmd app-server --listen stdio://"
   # Use this same boot and binary for the next two checks. Retain both
   # outcomes even if Android rejects the default command sandbox.
   exec_rc=0
