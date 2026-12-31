@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/android-kernel-policy-probe.yml'
       - 'tests/kernel-policy-probe.c'
+      - 'tests/seccomp-readonly-probe.c'
 permissions:
   contents: read
 jobs:
@@ -16,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Build a read-only capability probe
+      - name: Build kernel capability diagnostics
         shell: bash
         run: |
           set -euo pipefail
@@ -24,10 +25,12 @@ jobs:
           cc="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi30-clang"
           if [[ ! -x "$cc" ]]; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;28.2.13676358'; fi
           mkdir -p out
-          "$cc" -Wall -Wextra -Werror -O2 -fPIE -pie tests/kernel-policy-probe.c -o out/kernel-policy-probe
-          bash scripts/validate-elf.sh out/kernel-policy-probe > out/ELF.txt
-          sha256sum out/kernel-policy-probe > out/SHA256.txt
-          sha256sum tests/kernel-policy-probe.c > out/SOURCE-SHA256.txt
+          for name in kernel-policy-probe seccomp-readonly-probe; do
+            "$cc" -Wall -Wextra -Werror -O2 -fPIE -pie "tests/$name.c" -o "out/$name"
+            bash scripts/validate-elf.sh "out/$name" > "out/$name-ELF.txt"
+            sha256sum "out/$name" > "out/$name-SHA256.txt"
+            sha256sum "tests/$name.c" > "out/$name-SOURCE-SHA256.txt"
+          done
           printf 'run_id=%s\ncommit=%s\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" > out/PROVENANCE.txt
       - uses: actions/upload-artifact@v4
         with:
