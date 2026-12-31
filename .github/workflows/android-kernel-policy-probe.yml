@@ -1,0 +1,37 @@
+name: Android kernel policy capability probe
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-kernel-policy-probe.yml'
+      - 'tests/kernel-policy-probe.c'
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.repository == 'seagullbird/codex-android-armv7'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build a read-only capability probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          ndk="$ANDROID_HOME/ndk/28.2.13676358"
+          cc="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi30-clang"
+          if [[ ! -x "$cc" ]]; then "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;28.2.13676358'; fi
+          mkdir -p out
+          "$cc" -Wall -Wextra -Werror -O2 -fPIE -pie tests/kernel-policy-probe.c -o out/kernel-policy-probe
+          bash scripts/validate-elf.sh out/kernel-policy-probe > out/ELF.txt
+          sha256sum out/kernel-policy-probe > out/SHA256.txt
+          sha256sum tests/kernel-policy-probe.c > out/SOURCE-SHA256.txt
+          printf 'run_id=%s\ncommit=%s\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" > out/PROVENANCE.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-kernel-policy-probe
+          path: out/
+          if-no-files-found: error
+          retention-days: 7
