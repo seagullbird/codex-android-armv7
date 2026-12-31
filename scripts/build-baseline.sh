@@ -6,6 +6,31 @@ mkdir -p "$root/logs" "$root/dist"
 git -C "$src" rev-parse HEAD | tee "$root/logs/upstream-sha.txt"
 source "$root/scripts/ndk-env.sh"
 cd "$src/codex-rs"
+# ARMv7 Bionic stat.st_mode is u32 but libc's file-type constants are u16.
+# Widen constants only. Keep the full mode and all no-follow checks intact.
+python3 - <<'PY'
+from pathlib import Path
+
+source = Path("exec-server/src/no_follow/unix.rs")
+lines = source.read_text().splitlines(keepends=True)
+sites = {
+    327: "let kind = metadata.st_mode & libc::S_IFMT;",
+    328: "if kind == libc::S_IFLNK {",
+    335: "is_directory: kind == libc::S_IFDIR,",
+    336: "is_file: kind == libc::S_IFREG,",
+    420: "let kind = metadata.st_mode & libc::S_IFMT;",
+    421: "if kind == libc::S_IFLNK {",
+    427: "let flags = if kind == libc::S_IFDIR {",
+}
+for number, expected in sites.items():
+    if number > len(lines) or lines[number - 1].strip() != expected:
+        raise SystemExit(f"Review Android stat overlay at {source}:{number}")
+    constant = expected.split("libc::")[1].split()[0].rstrip(";,")
+    token = "libc::" + constant
+    lines[number - 1] = lines[number - 1].replace(token, f"u32::from({token})")
+source.write_text("".join(lines))
+PY
+git diff -- exec-server/src/no_follow/unix.rs | tee "$root/logs/android-stat.patch"
 rustup show | tee "$root/logs/rustup.txt"
 rustup target add armv7-linux-androideabi
 rustc --version | tee "$root/logs/rustc-version.txt"
