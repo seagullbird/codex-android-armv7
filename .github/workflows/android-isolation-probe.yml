@@ -30,12 +30,17 @@ jobs:
           platform=$(find "$ANDROID_HOME/platforms" -mindepth 1 -maxdepth 1 -type d -name 'android-*' | sort -V | tail -n 1)
           test -x "$build_tools/aapt" && test -x "$build_tools/d8" && test -x "$build_tools/apksigner"
           test -f "$platform/android.jar"
-          mkdir -p work/classes work/dex work/apk/lib/armeabi-v7a output
+          mkdir -p work/classes work/dex work/apk/lib/armeabi-v7a work/generated output
           src=tests/android-isolation-probe
           javac -source 8 -target 8 -classpath "$platform/android.jar" -d work/classes "$src/"*.java
           "$build_tools/d8" --min-api 30 --lib "$platform/android.jar" --output work/dex $(find work/classes -name '*.class' -print)
           "$cc" -Wall -Wextra -Werror -O2 -shared -fPIC "$src/native-fd-probe.c" -o work/apk/lib/armeabi-v7a/libarmv7_jni.so
           "$cc" -Wall -Wextra -Werror -O2 -fPIE -pie "$src/native-child.c" -o work/apk/lib/armeabi-v7a/libarmv7_child.so
+          python3 scripts/generate-seccomp-hardening.py tests/seccomp-restricted-probe.c work/generated
+          python3 scripts/generate-seccomp-diagnostics.py work/generated/seccomp-variant-hardened.c work/generated
+          "$cc" -Wall -Wextra -Werror -O2 -fPIE -pie work/generated/seccomp-variant-hardened-noshared.c -o work/apk/lib/armeabi-v7a/libarmv7_seccomp.so
+          sha256sum work/apk/lib/armeabi-v7a/libarmv7_seccomp.so > output/SECCOMP-SHA256.txt
+          sha256sum work/generated/seccomp-variant-hardened-noshared.c > output/GENERATED-SHA256.txt
           "$build_tools/aapt" package -f -M "$src/AndroidManifest.xml" -I "$platform/android.jar" -F work/unsigned.apk
           (cd work/dex && zip -q ../unsigned.apk classes.dex)
           (cd work/apk && zip -q ../unsigned.apk lib/armeabi-v7a/*.so)
@@ -45,7 +50,7 @@ jobs:
           "$build_tools/apksigner" sign --ks work/probe.jks --ks-pass pass:temporary --key-pass pass:temporary --out output/isolation-probe.apk work/aligned.apk
           "$build_tools/apksigner" verify output/isolation-probe.apk
           sha256sum output/isolation-probe.apk | tee output/APK-SHA256.txt
-          sha256sum "$src/AndroidManifest.xml" "$src/"*.java "$src/native-fd-probe.c" "$src/native-child.c" > output/SOURCE-SHA256.txt
+          sha256sum "$src/AndroidManifest.xml" "$src/"*.java "$src/native-fd-probe.c" "$src/native-child.c" tests/seccomp-restricted-probe.c scripts/generate-seccomp-hardening.py scripts/generate-seccomp-diagnostics.py > output/SOURCE-SHA256.txt
           printf 'run_id=%s\ncommit=%s\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" > output/PROVENANCE.txt
       - uses: actions/upload-artifact@v4
         with:
