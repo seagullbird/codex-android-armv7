@@ -1,7 +1,9 @@
-# Android kernel policy capability probe
+# Android kernel policy capability probes
 
 A non-mutating ARMv7 diagnostic built by Actions run 53015803664 queried the Landlock ABI using `landlock_create_ruleset(NULL, 0, LANDLOCK_CREATE_RULESET_VERSION)` and queried the current seccomp mode with `PR_GET_SECCOMP`. The artifact ZIP SHA-256 was `e7c01e5e273254926a4705f097bdb4c3309cbac29afe20c2e23dbd04938c6dc4`; the executable's digest was checked against its artifact metadata both before and after transfer to the device.
 
-On the target device the Landlock version query returned `-1` with `ENOSYS`. The seccomp mode query succeeded. The temporary executable and staging directory were removed.
+On the target device the Landlock version query returned `-1` with `ENOSYS`. The seccomp mode query succeeded. The temporary executable and staging directory were removed. This rules out using the queried Landlock interface as an available path on this device; a successful seccomp query alone establishes no filesystem restriction.
 
-The observation rules out using the queried Landlock interface as an available path on this device. A successful seccomp query does not mean a suitable policy is installed or prove any particular filesystem restriction. This probe did not install filters, create a ruleset, change settings, or establish a sandbox.
+A second diagnostic from Actions run 53016530421 installed a small seccomp filter only in its own process after creating a synthetic file in its temporary private staging directory. Its ZIP SHA-256 was `5ebd5bf5f542ff78b9b8269867c99a505b6ba80eb668fb04bb7a0742401f460a`; its executable was hash-checked locally and on the TV. On the target, installing the filter succeeded, a read of the existing file succeeded, and the tested attempts to truncate a file, create a file, and create a directory returned `EPERM`. The test executable and all staging files were removed.
+
+**This is a narrowly scoped capability experiment, not a read-only sandbox.** The filter deliberately covers only selected `open`, `openat`, `mkdir`, and `mkdirat` cases; it does not block many other mutation syscalls or address inherited writable descriptors, architecture checks, network, IPC, subprocess lifecycle, or Codex policy semantics. It must not be used for real tasks or treated as proof of comprehensive isolation. It changes only the diagnostic process and its descendants, not device settings.
