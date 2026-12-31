@@ -3,6 +3,7 @@
     <application android:label="Temporary isolation probe" android:allowBackup="false" android:usesCleartextTraffic="false" android:extractNativeLibs="true">
         <activity android:name=".ProbeActivity" android:exported="true" />
         <activity android:name=".NativeProbeActivity" android:exported="true" />
+        <activity android:name=".ProviderDenialActivity" android:exported="true" />
         <service android:name=".ProbeActivity$IsolatedProbe" android:isolatedProcess="true" android:exported="false" />
         <service android:name=".NativeProbeActivity$IsolatedNative" android:isolatedProcess="true" android:exported="false" />
         <service android:name=".NativeProbeActivity$WorkerNative" android:process=":worker" android:exported="false" />
