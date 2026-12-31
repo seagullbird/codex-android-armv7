@@ -7,5 +7,6 @@
         <service android:name=".NativeProbeActivity$IsolatedNative" android:isolatedProcess="true" android:exported="false" />
         <service android:name=".NativeProbeActivity$WorkerNative" android:process=":worker" android:exported="false" />
         <service android:name=".BridgeProbeService" android:process=":bridge" android:exported="true" android:permission="android.permission.DUMP" />
+        <provider android:name=".ProviderProbe" android:authorities="com.seagullbird.armv7isoprobe.probe" android:exported="true" android:permission="android.permission.DUMP" />
     </application>
 </manifest>
