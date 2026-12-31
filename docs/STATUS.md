@@ -74,3 +74,10 @@ The [relay probe](https://github.com/seagullbird/codex-android-armv7/pull/2#issu
 ## Active recovery claim
 
 - `CI:52881175508:1` claimed by `cloud-coordinator-52881175508-20261231T030500Z` at `2026-12-31T03:05:00Z`; inspecting the candidate-smoke RPC failure and applying the smallest verified app-server invocation fix.
+
+## Request 05 results / Request 06
+
+- Run 52881175508 attempt 1: authorization, ARMv7 build, and API 30 probe all passed. Candidate-smoke verified the ELF as 32-bit ARMv7 and downloaded artifact digest b212f3adb35d1f34626e472e8de544097d546414fc013a93badc193db3ebf5b3, but app-server RPC exited before initialize. The log shows the CLI printed app-server help; upstream's pinned SDK launcher explicitly invokes app-server with --listen stdio://.
+- Verified fix commit e89e9ff37fefb2bbd75fa54f73d87961767c6334 changes only the existing RPC invocation to app-server --listen stdio://. Shell syntax and a synthetic invocation test passed.
+- Request 06.json was added in commit f5456c4a0bd1edf5a395b4b176f4bcfaa69f8c95 with previous_run=52881175508. Actions run 52890904677 is queued.
+- Processed key: CI:52881175508:1. No candidate handoff or hardware execution is authorized yet.
