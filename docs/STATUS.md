@@ -44,3 +44,7 @@ The [relay probe](https://github.com/seagullbird/codex-android-armv7/pull/2#issu
 - [Patch](https://github.com/seagullbird/codex-android-armv7/commit/b7833a7f89d15c624a7ddeb6663cc0844206db0b) excludes only three calls to the unavailable desktop policy hash logger on Android. Those hash logs will be absent. No change to policy checks or runner selection. MXC sandbox support remains unverified. [Workflow](https://github.com/seagullbird/codex-android-armv7/commit/78360ad0300ad364d5ec1d31e418b5241ab44eac) uses a fresh temporary Cargo home and archives the reverse dependency tree and diff.
 - Offline YAML, Bash syntax, step order and synthetic Git fixture passed. Verified three guard insertions and rejected missing, extra, shifted or repeated sites, wrong revision, dirty file and non-isolated home. No local Rust compilation.
 - CI:52867677444:1 processed. Automatic request 03/08 [71df59b](https://github.com/seagullbird/codex-android-armv7/commit/71df59bb6548d363ee243d92c757c41c6f3b5fe4) confirmed queued on Actions as [run 52870903438](https://github.com/seagullbird/codex-android-armv7/actions/runs/52870903438). Inspect the MXC diff, compiler diagnostics and smoke result on completion. No retry or hardware handoff.
+
+## Active claim
+
+CI:52870903438:1 · lease c4c09d04-04b3-11f2-9781-7f274168cb34-cizlftyii8 · 2026-12-31 00:48:15 UTC
