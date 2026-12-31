@@ -23,6 +23,15 @@ elif [[ "$mode" == candidate ]]; then
   adb shell -T "$cmd app-server --help" | tee "$root/logs/app-server-help.txt"
   adb shell -T "$cmd remote-control --help" | tee "$root/logs/remote-control-help.txt"
   python3 "$root/scripts/rpc-smoke.py" --output "$root/logs/app-server-rpc.jsonl" -- adb shell -T "$cmd app-server"
+  # Use this same boot and binary for the next two checks. Retain both
+  # outcomes even if Android rejects the default command sandbox.
+  exec_rc=0
+  repeat_rc=0
+  python3 "$root/scripts/rpc-smoke.py" --exec-uid --output "$root/logs/command-exec.jsonl" \
+    -- adb shell -T "$cmd app-server" || exec_rc=$?
+  bash "$root/scripts/repeat-runtime-smoke.sh" 3 || repeat_rc=$?
+  printf 'command_exec_rc=%s\nrepeat_rc=%s\n' "$exec_rc" "$repeat_rc" | tee "$root/logs/runtime-results.txt"
+  (( exec_rc == 0 && repeat_rc == 0 )) || exit 1
 else
   echo "Unknown mode $mode" >&2; exit 2
 fi
