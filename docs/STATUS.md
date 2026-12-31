@@ -45,6 +45,11 @@ The [relay probe](https://github.com/seagullbird/codex-android-armv7/pull/2#issu
 - Offline YAML, Bash syntax, step order and synthetic Git fixture passed. Verified three guard insertions and rejected missing, extra, shifted or repeated sites, wrong revision, dirty file and non-isolated home. No local Rust compilation.
 - CI:52867677444:1 processed. Automatic request 03/08 [71df59b](https://github.com/seagullbird/codex-android-armv7/commit/71df59bb6548d363ee243d92c757c41c6f3b5fe4) confirmed queued on Actions as [run 52870903438](https://github.com/seagullbird/codex-android-armv7/actions/runs/52870903438). Inspect the MXC diff, compiler diagnostics and smoke result on completion. No retry or hardware handoff.
 
+## Request 03 results (2026-12-31 UTC)
+
+- [Run 52870903438](https://github.com/seagullbird/codex-android-armv7/actions/runs/52870903438) passed authorization and Android probe (18290397428). The [build log](https://github.com/seagullbird/codex-android-armv7/actions/runs/52870903438/job/163675901505) shows three Android MXC guards and compilation advanced to codex-exec-server. E0308/E0277 at seven sites in no_follow/unix.rs (327–336 and 420–427), u32 stat mode vs u16 libc constants. First occurrence. Build evidence 18291757958, smoke skipped.
+- [Fix](https://github.com/seagullbird/codex-android-armv7/commit/b3f7ded08f597f696d6ee33b3337c853c017ad21) widens only those constants via u32::from in the ARMv7 checkout. Local bash -n and synthetic seven-site transformation passed, with repeated, changed, shifted and truncated input rejected without writes. Python model checked symlink, directory and regular file classification across 65,536 low modes with high bits set. No local Rust build. Verify earlier overlays, android-stat.patch, compilation and candidate smoke in request 04. No retry or handoff.
+
 ## Active claim
 
 CI:52870903438:1 · lease c4c09d04-04b3-11f2-9781-7f274168cb34-cizlftyii8 · 2026-12-31 00:48:15 UTC
