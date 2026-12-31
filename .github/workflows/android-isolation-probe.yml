@@ -20,23 +20,32 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          ndk="$ANDROID_HOME/ndk/28.2.13676358"
+          if [[ ! -x "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi30-clang" ]]; then
+            sdkmanager 'ndk;28.2.13676358'
+          fi
+          cc="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi30-clang"
           build_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
           platform=$(find "$ANDROID_HOME/platforms" -mindepth 1 -maxdepth 1 -type d -name 'android-*' | sort -V | tail -n 1)
           test -x "$build_tools/aapt" && test -x "$build_tools/d8" && test -x "$build_tools/apksigner"
           test -f "$platform/android.jar"
-          mkdir -p work/classes work/dex output
+          mkdir -p work/classes work/dex work/apk/lib/armeabi-v7a output
           src=tests/android-isolation-probe
-          javac -source 8 -target 8 -classpath "$platform/android.jar" -d work/classes "$src/ProbeActivity.java"
+          javac -source 8 -target 8 -classpath "$platform/android.jar" -d work/classes "$src/ProbeActivity.java" "$src/NativeProbeActivity.java"
           "$build_tools/d8" --min-api 30 --lib "$platform/android.jar" --output work/dex $(find work/classes -name '*.class' -print)
+          "$cc" -Wall -Wextra -Werror -O2 -shared -fPIC "$src/native-fd-probe.c" -o work/apk/lib/armeabi-v7a/libarmv7_jni.so
+          "$cc" -Wall -Wextra -Werror -O2 -fPIE -pie "$src/native-child.c" -o work/apk/lib/armeabi-v7a/libarmv7_child.so
           "$build_tools/aapt" package -f -M "$src/AndroidManifest.xml" -I "$platform/android.jar" -F work/unsigned.apk
           (cd work/dex && zip -q ../unsigned.apk classes.dex)
+          (cd work/apk && zip -q ../unsigned.apk lib/armeabi-v7a/*.so)
           "$build_tools/zipalign" -f 4 work/unsigned.apk work/aligned.apk
           # This throwaway signing key is used only for this diagnostic; it is not published.
           keytool -genkeypair -keystore work/probe.jks -storepass temporary -keypass temporary -alias probe -dname 'CN=Temporary Android Probe' -keyalg RSA -keysize 2048 -validity 2 -noprompt >/dev/null 2>&1
           "$build_tools/apksigner" sign --ks work/probe.jks --ks-pass pass:temporary --key-pass pass:temporary --out output/isolation-probe.apk work/aligned.apk
           "$build_tools/apksigner" verify output/isolation-probe.apk
           sha256sum output/isolation-probe.apk | tee output/APK-SHA256.txt
-          sha256sum "$src/AndroidManifest.xml" "$src/ProbeActivity.java" > output/SOURCE-SHA256.txt
+          sha256sum "$src/AndroidManifest.xml" "$src/ProbeActivity.java" "$src/NativeProbeActivity.java" "$src/native-fd-probe.c" "$src/native-child.c" > output/SOURCE-SHA256.txt
           printf 'run_id=%s\ncommit=%s\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" > output/PROVENANCE.txt
       - uses: actions/upload-artifact@v4
         with:
