@@ -36,23 +36,29 @@ public final class BridgeProbeClient {
     };
     public static void main(String[] args) {
         if (android.os.Process.myUid() != 2000) { System.out.println("NOT_SHELL"); System.exit(1); }
+        String stage = "looper";
         try {
             if (Looper.myLooper() == null) Looper.prepareMainLooper();
+            stage = "thread_class";
             Class<?> threadClass = Class.forName("android.app.ActivityThread");
+            stage = "system_main";
             Method systemMain = threadClass.getDeclaredMethod("systemMain");
             systemMain.setAccessible(true);
             Object thread = systemMain.invoke(null);
+            stage = "system_context";
             Method getSystemContext = threadClass.getDeclaredMethod("getSystemContext");
             getSystemContext.setAccessible(true);
             context = (Context)getSystemContext.invoke(thread);
+            stage = "bind";
             Intent intent = new Intent().setClassName("com.seagullbird.armv7isoprobe", "com.seagullbird.armv7isoprobe.BridgeProbeService");
             if (!context.bindService(intent, connection, Context.BIND_AUTO_CREATE)) {
                 System.out.println("BINDER_BIND_FAILED"); System.exit(1);
             }
+            stage = "loop";
             new Handler(Looper.myLooper()).postDelayed(() -> { System.out.println("BINDER_TIMEOUT"); System.exit(1); }, 10000);
             Looper.loop();
         } catch (Throwable error) {
-            System.out.println("BINDER_SETUP_FAILED " + error.getClass().getSimpleName());
+            System.out.println("BINDER_SETUP_FAILED " + stage + " " + error.getClass().getSimpleName());
             System.exit(1);
         }
     }
