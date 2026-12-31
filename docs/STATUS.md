@@ -30,3 +30,7 @@ The [relay probe](https://github.com/seagullbird/codex-android-armv7/pull/2#issu
 ## Processed events
 
 - CI:52851751142:1 processed. Automatic request 01/08 [9cab0d2](https://github.com/seagullbird/codex-android-armv7/commit/9cab0d27a010721af7a90d5ecb5346e636472734) was confirmed queued on the Actions page as [run 52865861987](https://github.com/seagullbird/codex-android-armv7/actions/runs/52865861987). Await its result. No same-commit retry or hardware handoff.
+
+## Active claim
+
+CI:52865861987:1 | lease b955049c-04ad-11f2-8135-6c6cca35254b-krc6h4b49z | 2026-12-31 00:05:58 UTC
