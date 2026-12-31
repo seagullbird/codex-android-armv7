@@ -34,8 +34,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/check-build-request.py
-      - name: Test event routing and request guards offline
-        run: python3 -m unittest discover -s tests -p 'test_automation.py'
+      - name: Test event routing, request guards and build helpers offline
+        run: python3 -m unittest discover -s tests
   android-probe:
     needs: authorize-build
     runs-on: ubuntu-24.04
@@ -92,30 +92,66 @@ jobs:
           ref: ${{ inputs.upstream_ref || 'cfbdbdcc4a6308425c91e70d30fca332f1bdd530' }}
           path: .upstream
           persist-credentials: false
+      - name: Check out only the pinned V8 parent for CLI resolution
+        if: github.event_name == 'push'
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: openai-oss-forks/rusty_v8
+          ref: 90a65f887a0c0f048f3784afbcb320b373c8a2e0
+          path: .v8-meta
+          submodules: false
+          persist-credentials: false
       - name: Record resource limits and install NDK
         run: |
           mkdir -p logs dist
           git -C .upstream rev-parse HEAD | tee logs/upstream-sha.txt
+          nproc | tee logs/cpu-count.txt
           df -h | tee logs/disk.txt
           free -h | tee logs/memory.txt
           export PATH="${ANDROID_HOME:?Android SDK root missing}/cmdline-tools/latest/bin:$PATH"
           command -v sdkmanager
           sdkmanager "ndk;$NDK_VERSION"
+      - name: Restore pinned ARMv7 dependencies
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        id: deps
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: .upstream/target-android-armv7
+          key: armv7-deps-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.NDK_VERSION }}-${{ hashFiles('logs/upstream-sha.txt', '.upstream/codex-rs/Cargo.lock', 'scripts/android-*.py', 'scripts/cli-v8.py', 'scripts/ndk-env.sh') }}
       - name: Build ARMv7 CLI with pinned Android overlays
+        id: compile
         shell: bash
+        env:
+          DEPS_HIT: ${{ steps.deps.outputs.cache-hit }}
         run: |
           export ANDROID_NDK_HOME="${ANDROID_HOME}/ndk/$NDK_VERSION"
           export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
-          export CARGO_HOME="$(mktemp -d "$RUNNER_TEMP/armv7-XXXXXXXX")"
-          test -d "$CARGO_HOME"
+          # Stable path on a fresh runner, never restore modified sources.
+          export CARGO_HOME="${RUNNER_TEMP:?}/armv7-cargo"
+          mkdir -m 700 "$CARGO_HOME"
+          echo "CARGO_HOME=$CARGO_HOME" >> "$GITHUB_ENV"
+          echo "dependency-cache=${DEPS_HIT:-miss}" | tee logs/cache.txt
+          if [[ "$DEPS_HIT" != true && -d .upstream/target-android-armv7 ]]; then
+            mv .upstream/target-android-armv7 "$RUNNER_TEMP/unused-armv7-target"
+          fi
           (
             cd .upstream/codex-rs
             python3 ../../scripts/android-openssl.py
             git diff -- cli/Cargo.toml Cargo.lock > ../../logs/android-openssl.patch
+            python3 ../../scripts/cli-v8.py | tee ../../logs/v8-resolution.txt
+            git diff -- Cargo.toml Cargo.lock > ../../logs/workspace.patch
             cargo tree --locked --target armv7-linux-androideabi -p codex-cli -i mxc-sdk > ../../logs/mxc-dependents.txt
             python3 ../../scripts/android-mxc.py | tee ../../logs/android-mxc.patch
           )
           scripts/build-baseline.sh .upstream
+      - name: Include compiler timings when available
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          report=.upstream/target-android-armv7/cargo-timings/cargo-timing.html
+          if test -s "$report"; then cp "$report" logs/; fi
       - name: Preserve build evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -132,6 +168,26 @@ jobs:
           path: dist/codex
           if-no-files-found: error
           retention-days: 7
+      - name: Remove workspace outputs before caching third-party dependencies
+        if: >-
+          !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+          steps.deps.outputs.cache-hit != 'true' && steps.deps.outputs.cache-primary-key != '' &&
+          (steps.compile.outcome == 'success' || steps.compile.outcome == 'failure')
+        id: prepare
+        continue-on-error: true
+        shell: bash
+        run: |
+          test -s logs/build.log || exit 0
+          cd .upstream/codex-rs
+          export CARGO_TARGET_DIR="$PWD/../target-android-armv7"
+          python3 ../../scripts/cache-deps.py
+      - name: Save one bounded snapshot even after compiler errors
+        if: ${{ !cancelled() && steps.prepare.outputs.ready == 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .upstream/target-android-armv7
+          key: ${{ steps.deps.outputs.cache-primary-key }}
   candidate-smoke:
     needs: [android-probe, codex-build]
     runs-on: ubuntu-24.04

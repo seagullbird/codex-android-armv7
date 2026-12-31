@@ -39,9 +39,16 @@ cargo --version | tee "$root/logs/cargo-version.txt"
 "$CC_armv7_linux_androideabi" --version | tee "$root/logs/clang-version.txt"
 cargo tree --locked --target armv7-linux-androideabi -p codex-cli > "$root/logs/dependencies.txt" 2>"$root/logs/dependency-errors.txt"
 export CARGO_TARGET_DIR="$src/target-android-armv7"
-export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
+# Keep parallelism within the CPU and memory available to this hosted job.
+jobs=$(nproc)
+mem_jobs=$(awk '/^MemAvailable:/ {print int($2 / 3145728)}' /proc/meminfo)
+if (( jobs > mem_jobs )); then jobs=$mem_jobs; fi
+if (( jobs < 1 )); then jobs=1; fi
+if (( jobs > 4 )); then jobs=4; fi
+export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-$jobs}"
+echo "cargo jobs=$CARGO_BUILD_JOBS" | tee "$root/logs/parallelism.txt"
 export CARGO_PROFILE_RELEASE_DEBUG=0
-# First-pass CLI only, not a complete package; preserve compiler errors.
-cargo build --locked --target armv7-linux-androideabi --release -p codex-cli --bin codex 2>&1 | tee "$root/logs/build.log"
+# Continue independent crates after errors. pipefail still blocks installation.
+cargo build --locked --keep-going --timings --target armv7-linux-androideabi --release -p codex-cli --bin codex 2>&1 | tee "$root/logs/build.log"
 install -m 755 "$CARGO_TARGET_DIR/armv7-linux-androideabi/release/codex" "$root/dist/codex"
 "$root/scripts/validate-elf.sh" "$root/dist/codex" | tee "$root/logs/codex-elf.txt"
