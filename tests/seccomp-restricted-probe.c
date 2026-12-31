@@ -41,7 +41,6 @@ static int safe_stdio(void) {
     }
     return 1;
 }
-
 static int install_filter(void) {
     struct sock_filter code[] = {
         BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, arch)),
@@ -80,7 +79,6 @@ static int install_filter(void) {
     return prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) == 0 &&
            prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, &prog) == 0;
 }
-
 int main(int argc, char **argv) {
     if (argc == 2 && strcmp(argv[1], "--child") == 0) {
         errno = 0;
@@ -93,17 +91,13 @@ int main(int argc, char **argv) {
     int inherited_fd = open("inherited-control", O_WRONLY | O_CREAT | O_EXCL, 0600);
     struct rlimit lim;
     if (inherited_fd < 3 || !safe_stdio() || getrlimit(RLIMIT_NOFILE, &lim) != 0 || lim.rlim_cur > 65536) {
-        puts("setup_ok=0");
-        return 1;
+        puts("setup_ok=0"); return 1;
     }
     for (int i = 3; i < (int)lim.rlim_cur; ++i) close(i);
     if (!install_filter()) { printf("filter_installed=0\nfilter_errno=%d\n", errno); return 0; }
-    errno = 0;
-    int inherited_closed = fcntl(inherited_fd, F_GETFD) < 0 && errno == EBADF;
-    errno = 0;
-    int dup_denied = dup2(inherited_fd, 1) < 0 && errno == EBADF;
-    char ch = 0;
-    fd = open("baseline", O_RDONLY);
+    errno = 0; int inherited_closed = fcntl(inherited_fd, F_GETFD) < 0 && errno == EBADF;
+    errno = 0; int dup_denied = dup2(inherited_fd, 1) < 0 && errno == EBADF;
+    char ch = 0; fd = open("baseline", O_RDONLY);
     int read_ok = fd >= 0 && read(fd, &ch, 1) == 1 && ch == 'A';
     if (fd >= 0) close(fd);
     errno = 0; fd = open("baseline", O_WRONLY | O_TRUNC);
@@ -113,11 +107,13 @@ int main(int argc, char **argv) {
     errno = 0; int rename_denied = rename("baseline", "renamed") < 0 && errno == EPERM;
     errno = 0; int socket_denied = socket(AF_INET, SOCK_STREAM, 0) < 0 && errno == EPERM;
     errno = 0; int ioctl_denied = ioctl(-1, 0, 0) < 0 && errno == EPERM;
-    pid_t child = fork();
-    if (child == 0) { execl(argv[0], argv[0], "--child", (char *)NULL); _exit(127); }
-    int status = 0;
-    int exec_inherited = child > 0 && waitpid(child, &status, 0) == child && WIFEXITED(status) && WEXITSTATUS(status) == 0;
-    printf("filter_installed=1\ninherited_fd_closed=%d\ndup_bypass_denied=%d\nread_ok=%d\ntrunc_denied=%d\nunlink_denied=%d\nrename_denied=%d\nsocket_denied=%d\nioctl_denied=%d\nexec_inherited=%d\n",
-           inherited_closed, dup_denied, read_ok, trunc_denied, unlink_denied, rename_denied, socket_denied, ioctl_denied, exec_inherited);
+    errno = 0; pid_t child = fork(); int fork_errno = child < 0 ? errno : 0;
+    if (child == 0) { execl(argv[0], argv[0], "--child", (char *)NULL); _exit(100 + errno % 100); }
+    int status = 0; int wait_ok = child > 0 && waitpid(child, &status, 0) == child;
+    int child_exit = wait_ok && WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+    int child_signal = wait_ok && WIFSIGNALED(status) ? WTERMSIG(status) : 0;
+    int exec_inherited = wait_ok && child_exit == 0;
+    printf("filter_installed=1\ninherited_fd_closed=%d\ndup_bypass_denied=%d\nread_ok=%d\ntrunc_denied=%d\nunlink_denied=%d\nrename_denied=%d\nsocket_denied=%d\nioctl_denied=%d\nexec_inherited=%d\nfork_errno=%d\nchild_exit=%d\nchild_signal=%d\n",
+           inherited_closed, dup_denied, read_ok, trunc_denied, unlink_denied, rename_denied, socket_denied, ioctl_denied, exec_inherited, fork_errno, child_exit, child_signal);
     return 0;
 }
