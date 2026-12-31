@@ -31,6 +31,8 @@ for number, expected in sites.items():
 source.write_text("".join(lines))
 PY
 git diff -- exec-server/src/no_follow/unix.rs | tee "$root/logs/android-stat.patch"
+python3 "$root/scripts/android-socket.py" "$src/codex-rs"
+git diff -- uds/src/daemon_directory.rs cli/src/remote_control_cmd.rs | tee "$root/logs/android-socket.patch"
 python3 "$root/scripts/android-pagable.py" | tee "$root/logs/android-pagable.txt"
 rustup show | tee "$root/logs/rustup.txt"
 rustup target add armv7-linux-androideabi
