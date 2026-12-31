@@ -133,3 +133,7 @@ The [relay probe](https://github.com/seagullbird/codex-android-armv7/pull/2#issu
 
 - Request 10 committed separately as [5cf7ac6](https://github.com/seagullbird/codex-android-armv7/commit/5cf7ac6ef9b1ca86ddfffdbb03a049c16366dfc1) against [tested changeset 920da3e](https://github.com/seagullbird/codex-android-armv7/commit/920da3eaa6a394380e5bab0bb398fc8634a1faa4). [Run 52908744349](https://github.com/seagullbird/codex-android-armv7/actions/runs/52908744349) verified queued (attempt 1, round 11/16) in the repository Actions listing. 3/8 resumed rounds dispatched, 5 remain. No identical retry or candidate handoff. Wait for terminal results; inspect the complete spawn source, ARM capability evidence, and bounded lifecycle observations before a new fix. If no meaningful progress and the same root cause reaches the stop threshold, record PAUSED rather than continuing blind.
 - Processed key: CI:52905739688:1. Released lease `cloud-coordinator-52905739688-20261231T052157Z-8245132485` for `CI:52905739688:1` after confirming request 10 and run 52908744349; no active claim remains.
+
+## Active recovery claim
+
+- `CI:52908744349:1` claimed by `cloud-coordinator-52908744349-20261231T054841Z-8245626448` at `2026-12-31T05:48:41Z`; verify full process evidence and stop-rule status. Lease must not be duplicated while active.
