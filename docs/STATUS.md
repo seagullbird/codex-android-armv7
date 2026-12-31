@@ -55,3 +55,10 @@ The [relay probe](https://github.com/seagullbird/codex-android-armv7/pull/2#issu
 ## Active recovery claim
 
 - `CI:52873646785:1` claimed by `cloud-coordinator-52873646785-20261231T014400Z` at `2026-12-31T01:44:00Z`; inspecting the failed ARMv7 build and applying the smallest verified compatibility fix. Lease must not be duplicated while active.
+
+## Request 04 results / Request 05
+
+- Run 52873646785 attempt 1 completed with authorization and Android probe passing; codex-build failed at pagable 0.4.1 static assertion: 32-bit PagableArcInner<[usize; 4]> is 320 bits while the generic [usize; 12] assertion expects 384 bits. Candidate smoke was skipped. Build evidence artifact 18293525494.
+- Verified fix commits 281a764d80d821f45911edf15249a42e57055eba and c736694665851750057d0e8b228f49bff2f49f4f add a guarded Android 32-bit [usize; 10] overlay and invoke it before the build. Synthetic overlay test, shell syntax, and Python compilation passed.
+- Request 05.json was added in commit e697b6838db53178b63e706182c91ba97f9dfb4f with previous_run=52873646785; Actions run 52881175508 attempt 1 is in progress. No candidate or hardware handoff exists.
+- Processed key: CI:52873646785:1. Probe 52861811494 remains link-health only.
