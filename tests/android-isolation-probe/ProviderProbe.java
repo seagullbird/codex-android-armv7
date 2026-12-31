@@ -12,7 +12,7 @@ import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.util.concurrent.TimeUnit;
 
-/** Fixed diagnostic operations only; never accepts commands or user data. */
+/** Diagnostic provider; experimental command transport is not a production sandbox. */
 public final class ProviderProbe extends ContentProvider {
     private void requireShell() {
         if (Binder.getCallingUid() != 2000) throw new SecurityException("shell caller required");
@@ -28,6 +28,10 @@ public final class ProviderProbe extends ContentProvider {
         if ("probe-exec".equals(method)) {
             try { return ExecProbe.run(getContext(), extras == null ? null : extras.getString("operation")); }
             catch (Exception e) { throw new IllegalStateException("probe failed"); }
+        }
+        if ("experimental-exec".equals(method)) {
+            try { return ExperimentalExec.run(getContext(), extras == null ? null : extras.getString("request")); }
+            catch (Exception e) { throw new IllegalStateException("experimental probe failed"); }
         }
         throw new IllegalArgumentException("unknown method");
     }
