@@ -1,6 +1,6 @@
 # Codex Android ARMv7 — native Android port
 
-**Status: experimental and not ready for use.** A cross-compiled CLI has started and executed basic commands on the target TV, but a native test showed that an explicitly requested read-only sandbox did not prevent a file write. Do not use these builds for authenticated remote tasks. An Android fail-closed guard is under development; it does not implement a sandbox. ChatGPT Mobile Remote pairing and real model-driven work remain unverified. See [native hardware findings](docs/NATIVE_HARDWARE_FINDINGS.md).
+**Status: experimental and not ready for use.** A cross-compiled CLI has started and executed basic commands on the target TV, but a native test showed that an explicitly requested read-only sandbox did not prevent a file write. Do not use these builds for authenticated remote tasks. An Android fail-closed guard has passed a targeted native test; it does not implement a sandbox or establish protection of every execution path. ChatGPT Mobile Remote pairing and real model-driven work remain unverified. See [native hardware findings](docs/NATIVE_HARDWARE_FINDINGS.md) and [guard verification](docs/SANDBOX_GUARD_TEST.md).
 
 This is an unofficial experimental compatibility project; CI artifacts are not releases.
 
