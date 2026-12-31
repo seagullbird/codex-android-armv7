@@ -36,8 +36,4 @@ The [relay probe](https://github.com/seagullbird/codex-android-armv7/pull/2#issu
 - [Probe](https://github.com/seagullbird/codex-android-armv7/actions/runs/52865861987/job/163658916489) passed ELF32 ARM v7 and API 30 translated execution on the x86_64 emulator (32-bit pointers, shell UID 2000). Artifact 18288532056. This covers only the probe.
 - [Build](https://github.com/seagullbird/codex-android-armv7/actions/runs/52865861987/job/163658916475) failed with exit 101 in openssl-sys 0.9.118. No target OpenSSL was available via cross pkg-config. First occurrence. Artifact 18287973574. Candidate smoke skipped.
 - [Overlay](https://github.com/seagullbird/codex-android-armv7/commit/f0d29b7f9ab47b50c52e0dea22ff573944b569b5) and [CI integration](https://github.com/seagullbird/codex-android-armv7/commit/ec89ab7cfcd7f5fbed0fdebb8cf1f362b3efa464) enable vendoring only for the ARMv7 CLI in the disposable checkout, retaining locked source versions. Offline YAML and Bash syntax passed. Synthetic TOML cases passed for new and existing edges and rejection of version drift, missing source edge, wrong package and duplicate table. Actual upstream lock compatibility and compilation remain unverified.
-- Next step is request 02 after 52865861987. Verify the Actions page before recovery.
-
-## Active claim
-
-CI:52865861987:1 | lease b955049c-04ad-11f2-8135-6c6cca35254b-krc6h4b49z | 2026-12-31 00:05:58 UTC
+- CI:52865861987:1 processed. Automatic request 02/08 [023f700](https://github.com/seagullbird/codex-android-armv7/commit/023f700dfe19e4926a5b71a84419e81c8d992169) confirmed in progress on Actions as [run 52867677444](https://github.com/seagullbird/codex-android-armv7/actions/runs/52867677444). Check the overlay diff, build log and smoke gates on completion. No same-commit retry or hardware handoff.
