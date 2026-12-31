@@ -1,0 +1,9 @@
+# Native Android sandbox guard test
+
+[Build 52933832027](https://github.com/seagullbird/codex-android-armv7/actions/runs/52933832027) successfully compiled the Android-only fail-closed guard in `scripts/android-sandbox-guard.py`. The Actions ZIP SHA-256 was `3ca74c9e0ee87f48353bf53fb38e6a26e4ff46c2653ab4578fd0dafc3b46eb66`; the executable SHA-256 was `68db1034b7449af290636df3bc9cf5aacc8c05a7619e06a3c3596e6f65d0fc71`. Both were independently checked before and after transfer to the authorized native Android ARMv7 device.
+
+In an isolated temporary workspace, an initialized app-server received a `command/exec` request with `sandboxPolicy: {type: readOnly, networkAccess: false}` whose command would create a marker. It returned the expected sandbox-unavailable error, and the marker was absent. In the same session, an explicitly unrestricted `dangerFullAccess` request ran the harmless `/system/bin/id -u` successfully. The server exited cleanly and no test processes remained. The test harness was also run against the previous vulnerable build as a negative control and correctly failed when that build created the marker; that marker was removed.
+
+This validates only the tested `command/exec` platform-selection path. The change refuses certain requests whose restrictions cannot be enforced; it does **not** implement filesystem or network isolation, establish that all execution paths are protected, or validate authenticated Remote. Explicitly unrestricted requests remain unrestricted. Do not enable authenticated remote tasks or claim the project is complete on the strength of this mitigation. No TV system settings were changed.
+
+See [the earlier native findings](NATIVE_HARDWARE_FINDINGS.md) for the original policy violation, socket failures, and unauthenticated remote-service experiment.
