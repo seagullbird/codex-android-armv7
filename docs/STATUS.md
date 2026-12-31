@@ -81,3 +81,10 @@ The [relay probe](https://github.com/seagullbird/codex-android-armv7/pull/2#issu
 - Verified fix commit e89e9ff37fefb2bbd75fa54f73d87961767c6334 changes only the existing RPC invocation to app-server --listen stdio://. Shell syntax and a synthetic invocation test passed.
 - Request 06.json was added in commit f5456c4a0bd1edf5a395b4b176f4bcfaa69f8c95 with previous_run=52881175508. Actions run 52890904677 is queued.
 - Processed key: CI:52881175508:1. No candidate handoff or hardware execution is authorized yet.
+
+## Request 06 results / Request 07
+
+- Run 52890904677 attempt 1 passed authorization, ARMv7 compilation, and API 30 probe, but candidate-smoke failed before RPC initialization. Artifact 18298767194 contains stderr: `CODEX_HOME points to .../.codex, but that path does not exist`. This is an environment setup failure, not a CLI protocol result.
+- Verified fix commit 48baaf41616bb63f312038289f1a6d4bbc21e500 creates the isolated `.codex` directory before launching the candidate. Shell syntax and a synthetic directory-setup test passed.
+- Request 07.json was added in commit aa9f3f659add5bcb906e40f4f9de7b983b32349e with previous_run=52890904677. Actions run 52894799605 is queued.
+- Processed key: CI:52890904677:1. No candidate handoff or hardware execution is authorized yet.
