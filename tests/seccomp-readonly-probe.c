@@ -28,6 +28,11 @@ int main(void) {
         puts("setup_ok=0");
         return 1;
     }
+    int inherited_fd = open("inherited-control", O_WRONLY | O_CREAT | O_EXCL, 0600);
+    if (inherited_fd < 0) {
+        puts("setup_ok=0");
+        return 1;
+    }
     struct sock_filter code[] = {
         BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, nr)),
         CHECK_OPEN(__NR_open, 1),
@@ -40,6 +45,7 @@ int main(void) {
     if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 ||
         prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, &prog) != 0) {
         printf("filter_installed=0\nfilter_errno=%d\n", errno);
+        close(inherited_fd);
         return 0;
     }
     char ch = 0;
@@ -56,7 +62,12 @@ int main(void) {
     if (fd >= 0) close(fd);
     errno = 0;
     int mkdir_denied = mkdir("new-directory", 0700) < 0 && errno == EPERM;
-    printf("filter_installed=1\nread_ok=%d\ntrunc_denied=%d\ncreate_denied=%d\nmkdir_denied=%d\n",
-           read_ok, trunc_denied, create_denied, mkdir_denied);
+    /* Negative controls: both mutations remain possible in this toy filter. */
+    int inherited_write_allowed = write(inherited_fd, "B", 1) == 1;
+    close(inherited_fd);
+    int unlink_allowed = unlink("baseline") == 0;
+    printf("filter_installed=1\nread_ok=%d\ntrunc_denied=%d\ncreate_denied=%d\nmkdir_denied=%d\ninherited_write_allowed=%d\nunlink_allowed=%d\n",
+           read_ok, trunc_denied, create_denied, mkdir_denied,
+           inherited_write_allowed, unlink_allowed);
     return 0;
 }
