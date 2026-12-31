@@ -33,6 +33,8 @@ PY
 git diff -- exec-server/src/no_follow/unix.rs | tee "$root/logs/android-stat.patch"
 python3 "$root/scripts/android-socket.py" "$src/codex-rs"
 git diff -- uds/src/daemon_directory.rs cli/src/remote_control_cmd.rs | tee "$root/logs/android-socket.patch"
+python3 "$root/scripts/android-sandbox-guard.py" "$src/codex-rs"
+git diff -- sandboxing/src/manager.rs | tee "$root/logs/android-sandbox-guard.patch"
 python3 "$root/scripts/android-pagable.py" | tee "$root/logs/android-pagable.txt"
 rustup show | tee "$root/logs/rustup.txt"
 rustup target add armv7-linux-androideabi
@@ -59,7 +61,7 @@ case "${ARMV7_BUILD_PROFILE:-release}" in
     export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
     echo "iteration: lto=off opt-level=1 codegen-units=16" ;;
   release) echo "release: upstream optimization settings" ;;
-  *) echo "Unknown ARMv7 build profile" >&2; exit 2 ;;
+  *) echo "Unknown ARMV7 build profile" >&2; exit 2 ;;
 esac > "$root/logs/build-profile.txt"
 cat "$root/logs/build-profile.txt"
 # Continue independent crates after errors. pipefail still blocks installation.
