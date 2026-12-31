@@ -9,6 +9,8 @@ The diagnostic activity bound an Android isolated service and supplied only newl
 - The service wrote a fixed marker through a file descriptor explicitly passed by the host application.
 - The isolated service launched the system `id` executable; its reported UID matched the service UID.
 
-The initial test connection timed out during result collection and the first cleanup attempt. The result was recovered from the probe's filtered log and cleanup was subsequently confirmed. This test did not run Codex, pass a workspace to a subprocess, implement pathname or network policy, or establish an end-to-end sandbox. A private file descriptor used by Java service code is not proof that a child command can access the desired workspace safely. Authenticated Remote remains disabled and unverified.
+The initial test connection timed out during result collection and the first cleanup attempt. The result was recovered from the probe's filtered log and cleanup was subsequently confirmed. A repeat with asynchronous activity launch returned the same four positive checks, then uninstalled the application and removed its staged file without interruption.
+
+This test did not run Codex, pass a workspace to a subprocess, implement pathname or network policy, or establish an end-to-end sandbox. A private file descriptor used by Java service code is not proof that a child command can access the desired workspace safely. Authenticated Remote remains disabled and unverified.
 
 The diagnostic exists only to inform a possible Android-native execution backend; the original ADB-shell-only design does not automatically inherit Android application isolation. See [sandbox guard verification](SANDBOX_GUARD_TEST.md) for the separate fail-closed mitigation.
