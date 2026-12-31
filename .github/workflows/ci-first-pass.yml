@@ -70,6 +70,9 @@ jobs:
           source scripts/ndk-env.sh
           "$CC_armv7_linux_androideabi" -O2 -std=c11 -pthread tests/android_probe.c -o dist/probe -latomic
           scripts/validate-elf.sh dist/probe | tee logs/probe-elf.txt
+          "$CC_armv7_linux_androideabi" -O2 -std=c11 -Wall -Wextra -Werror tests/spawn_capabilities.c -o dist/spawn-capabilities -ldl
+          scripts/validate-elf.sh dist/spawn-capabilities | tee logs/spawn-capabilities-elf.txt
+          grep -n -E 'posix_spawn_file_actions_addchdir|POSIX_SPAWN_SET|posix_spawnattr_set' "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/spawn.h" > logs/spawn-ndk-header.txt
           sdkmanager --list > logs/sdk-inventory.txt
       - name: Require KVM on disposable test runner
         run: |
@@ -154,6 +157,9 @@ jobs:
         run: |
           git -C .upstream grep -n -C 35 -F 'failed to spawn command' -- codex-rs > logs/spawn-callsite.txt || test "$?" = 1
           git -C .upstream grep -n -E 'pre_exec\(|\.process_group\(|posix_spawn|libc::fork' -- codex-rs > logs/spawn-primitives.txt || test "$?" = 1
+          # Preserve the exact tracked implementation, not a speculative patch.
+          git -C .upstream archive --format=tar HEAD codex-rs/utils/pty codex-rs/app-server/src/command_exec.rs > logs/spawn-source.tar
+          sha256sum logs/spawn-source.tar > logs/spawn-source.sha256
       - name: Restore pinned ARMv7 dependencies
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         id: deps
@@ -209,6 +215,8 @@ jobs:
           rustup component add rust-src
           src="$(rustc --print sysroot)/lib/rustlib/src/rust/library/std/src/sys"
           test -d "$src"
+          cp "$src/process/unix/unix.rs" ../../logs/spawn-rust-unix.rs
+          cp "$src/process/unix/common.rs" ../../logs/spawn-rust-common.rs
           find "$src" -path '*/process/*' -name '*.rs' -print0 | xargs -0 -r grep -n -C 12 -E 'fn (posix_spawn|do_fork|spawn)\(|libc::fork\(|target_os = "android"' > ../../logs/spawn-rust-std.txt
       - name: Preserve build evidence
         if: always()

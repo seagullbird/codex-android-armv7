@@ -36,6 +36,18 @@ if [[ "$mode" == probe ]]; then
   spawn_rc=0
   adb shell -T "'$dir/probe' --spawn-diagnostic" 2>&1 | tee "$logdir/spawn-diagnostic.txt" || spawn_rc=$?
   printf 'spawn_diagnostic_rc=%s\n' "$spawn_rc" | tee -a "$logdir/spawn-diagnostic.txt"
+  # The original fork error occurred before Codex-specific policies. Determine
+  # whether Android's posix_spawn supports the required ARM helper, pipes,
+  # group, signal and cwd semantics. Diagnostic only; never a candidate gate.
+  capabilities_rc=0
+  if [[ -s "$root/dist/spawn-capabilities" ]]; then
+    adb push "$root/dist/spawn-capabilities" "$dir/spawn-capabilities"
+    adb shell -T "chmod 700 '$dir/spawn-capabilities' && mkdir -m 700 '$dir/spawn-cwd' && cd '$dir' && '$dir/spawn-capabilities' '$dir/spawn-cwd'" 2>&1 | tee "$logdir/spawn-capabilities.txt" || capabilities_rc=$?
+  else
+    capabilities_rc=2
+    echo 'spawn capabilities diagnostic missing' | tee "$logdir/spawn-capabilities.txt"
+  fi
+  printf 'spawn_capabilities_rc=%s\n' "$capabilities_rc" | tee -a "$logdir/spawn-capabilities.txt"
 
 elif [[ "$mode" == candidate ]]; then
   adb push "$root/dist/codex" "$dir/codex"

@@ -23,10 +23,6 @@ for ((i=1; i<=rounds; i++)); do
   python3 "$root/scripts/rpc-smoke.py" --output "$log/rpc-$i.jsonl" -- adb shell -T "$cmd app-server --listen stdio://"
   # Inspect device processes after ADB has exited. Match only our isolated
   # executable path, never kill by a broad process name.
-  adb shell -T 'ps -A -o PID,ARGS' > "$log/ps-after-$i.txt"
-  if grep -F -- "$dir/codex" "$log/ps-after-$i.txt"; then
-    echo "ERROR: candidate process remained after clean stdio exit" >&2
-    exit 1
-  fi
+  bash "$root/scripts/wait-candidate-exit.sh" "$dir" "$log/ps-after-$i" | tee "$log/exit-observed-$i.txt"
 done
 echo "ANDROID_CODEX_REPEAT_SMOKE_OK rounds=$rounds uid=2000"
