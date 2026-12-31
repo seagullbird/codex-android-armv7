@@ -101,10 +101,16 @@ jobs:
           export PATH="${ANDROID_HOME:?Android SDK root missing}/cmdline-tools/latest/bin:$PATH"
           command -v sdkmanager
           sdkmanager "ndk;$NDK_VERSION"
-      - name: Unmodified upstream baseline
+      - name: Build CLI with locked vendored OpenSSL for ARMv7
         shell: bash
         run: |
           export ANDROID_NDK_HOME="${ANDROID_HOME}/ndk/$NDK_VERSION"
+          export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
+          (
+            cd .upstream/codex-rs
+            python3 ../../scripts/android-openssl.py
+            git diff -- cli/Cargo.toml Cargo.lock > ../../logs/android-openssl.patch
+          )
           scripts/build-baseline.sh .upstream
       - name: Preserve build evidence
         if: always()
