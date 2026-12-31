@@ -88,3 +88,9 @@ The [relay probe](https://github.com/seagullbird/codex-android-armv7/pull/2#issu
 - Verified fix commit 48baaf41616bb63f312038289f1a6d4bbc21e500 creates the isolated `.codex` directory before launching the candidate. Shell syntax and a synthetic directory-setup test passed.
 - Request 07.json was added in commit aa9f3f659add5bcb906e40f4f9de7b983b32349e with previous_run=52890904677. Actions run 52894799605 is queued.
 - Processed key: CI:52890904677:1. No candidate handoff or hardware execution is authorized yet.
+
+## Request 07 results / PAUSED
+
+- Run 52894799605 attempt 1 passed authorization, ARMv7 compilation, API 30 probe, ELF32 ARMv7 validation, and app-server JSON-RPC initialize. The first initialize result was `APP_SERVER_INITIALIZE_OK` and confirmed Android platform metadata; the command/exec UID follow-up returned `Bad address (os error 14)` from the Android process-spawn path. The same run's repeat lifecycle check also failed because repeat-runtime-smoke still used the old app-server invocation and did not create CODEX_HOME/.codex. Artifact 18301417763 contains the sanitized RPC evidence.
+- Processed key: CI:52894799605:1. No new request was created.
+- PAUSED: cumulative automatic build runs reached 8 (initial 52851751142 plus requests 01–07). Per the project stop rule, no request 08 or further build is dispatched. No handoff/ready.json was published; real Remote and hardware validation remain unverified.
