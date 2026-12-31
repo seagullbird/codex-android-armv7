@@ -18,6 +18,12 @@ The coordinator subscribes to comments on [draft PR #2](https://github.com/seagu
 - An explicit processed record **after** a claim for the same key closes that claim. A historical heading alone does not identify the current owner. Respect every unresolved lease for its full 45 minutes. Record a release with the exact key when done. The event handler can act on a fresh result immediately. Only the recovery check observes the 10-minute grace period.
 - Inspect the full build log for independent compiler errors before requesting another run. Fix and test the demonstrated issues together when safe. Check the cache result, V8 resolution, job count and build timings in the evidence. Do not rerun solely to measure speed or warm the cache.
 
+## Runtime-only follow-up
+
+When the preceding automatic build passed all jobs and the next gate adds only runtime tests for that **same** CLI, use the normal next request slot with `reason` set to `next-gate`. Include an optional `retest` object with numeric `artifact_id` from that run's `unverified-codex-cli` and `executable_sha256` from the CLI's own validated ELF output. Compare the build and smoke executable hashes first. Never use the archive digest in the executable field. Omit `retest` for every fix or change that needs a new binary.
+
+This spends one normal request. The guard requires the matching successful direct build on main, verifies the original archive and executable hashes, and rejects failed runs, expired artifacts and chained imports. The new run uploads a fresh archive, checks the executable again and reruns the full Android probe and smoke suite. Record the original build SHA/run and the new test SHA/run separately. A retest cannot certify new compiler changes. If handing off the new archive, verify its own package digest and availability. No automated release or device access is added.
+
 ## iPad one-time setup and acceptance
 
 1. Put [ipad-once.sh](../handoff/ipad-once.sh) and [check_candidate.py](../handoff/check_candidate.py) from reviewed commit `8ea3566f044cb09e08dd1d74d51daea7922ece47` together in a-Shell Documents/armv7. The local worker was asked to stage them. Do not overwrite a different script. Use existing ChatGPT login, local ADB authorization and GitHub connector only. Keep local .receipts private.

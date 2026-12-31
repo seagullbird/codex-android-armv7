@@ -56,6 +56,9 @@ def main():
     prior = get(f"runs/{prev}")
     runs = get("workflows/ci-first-pass.yml/runs?branch=main&per_page=30")["workflow_runs"]
     validate(paths, diff, before, request, prior, int(os.environ["GITHUB_RUN_ID"]), runs)
+    if "retest" in request:
+        from retest import stage
+        stage(request, prior, get, REPO)
     print("Accepted", path, "after run", prev)
 
 if __name__ == "__main__":
