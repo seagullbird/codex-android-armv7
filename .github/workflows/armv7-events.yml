@@ -1,95 +1,11 @@
-name: ARMv7 event relay
+# The cloud/iPad coordination relay is retired; project work is now owned in
+# one session. Keep this workflow inert so CI runs do not post PR comments.
+name: ARMv7 event relay (retired)
 on:
-  workflow_run:
-    workflows: ["ARMv7 Android first-pass feasibility"]
-    branches: [main]
-    types: [completed]
-  issue_comment:
-    types: [created]
-  push:
-    branches: [main]
-    paths: ['handoff/ready.json']
   workflow_dispatch:
-
 permissions: {}
 jobs:
-  relay:
-    if: >-
-      github.repository == 'seagullbird/codex-android-armv7' &&
-      ((github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.deleted) ||
-       (github.event_name == 'workflow_run' &&
-        github.event.workflow_run.head_repository.full_name == github.repository &&
-        github.event.workflow_run.path == '.github/workflows/ci-first-pass.yml' &&
-        (github.event.workflow_run.event == 'workflow_dispatch' || github.event.workflow_run.event == 'push')) ||
-       (github.event_name == 'issue_comment' && github.event.issue.number == 1 &&
-        !github.event.issue.pull_request && github.event.comment.user.id == 17739946 &&
-        (startsWith(github.event.comment.body, '[IPAD-WORKER] ') ||
-         startsWith(github.event.comment.body, '[CLOUD-COORDINATOR] PROBE armv7-v1 '))) ||
-       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+  retired:
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    permissions:
-      pull-requests: write
     steps:
-      - name: Forward only verified event coordinates to draft PR 2
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          # No checkout, artifact downloads, untrusted expressions or shell evaluation.
-          python3 - <<'PY'
-          import json, os, subprocess
-          from pathlib import Path
-
-          def api(*args):
-              data = subprocess.check_output(["gh", "api", *args], timeout=30)
-              return json.loads(data)
-
-          def positive(n):
-              if type(n) is not int or n <= 0:
-                  raise ValueError("invalid event id")
-              return n
-
-          repo = "seagullbird/codex-android-armv7"
-          e = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
-          kind = os.environ["GITHUB_EVENT_NAME"]
-          if e["repository"]["full_name"] != repo:
-              raise ValueError("unexpected repository")
-          if kind == "workflow_run":
-              r = e["workflow_run"]
-              if (r["head_branch"] != "main" or r["head_repository"]["full_name"] != repo
-                  or r["path"] != ".github/workflows/ci-first-pass.yml"
-                  or r["event"] not in ("push", "workflow_dispatch") or e["action"] != "completed"):
-                  raise SystemExit(0)
-              key = f"CI {positive(r['id'])} {positive(r['run_attempt'])}"
-          elif kind == "issue_comment":
-              c = e["comment"]
-              if (e["action"] != "created" or e["issue"]["number"] != 1 or "pull_request" in e["issue"]
-                  or c["user"]["id"] != 17739946):
-                  raise SystemExit(0)
-              if c["body"].startswith("[IPAD-WORKER] "):
-                  key = f"DEVICE {positive(c['id'])}"
-              elif c["body"].startswith("[CLOUD-COORDINATOR] PROBE armv7-v1 "):
-                  key = f"PROBE {positive(c['id'])}"
-              else:
-                  raise SystemExit(0)
-          elif kind == "push" and e["ref"] == "refs/heads/main" and not e["deleted"]:
-              # Do not fetch or execute any candidate here. This is only a mailbox-change hint.
-              key = f"MAILBOX {positive(int(os.environ['GITHUB_RUN_ID']))}"
-          elif kind == "workflow_dispatch" and os.environ["GITHUB_REF"] == "refs/heads/main":
-              key = f"PROBE {positive(int(os.environ['GITHUB_RUN_ID']))}"
-          else:
-              raise SystemExit(0)
-          prefix = f"repos/{repo}"
-          pr = api(f"{prefix}/pulls/2")
-          if pr["state"] != "open" or pr["head"]["ref"] != "automation/armv7-events":
-              raise SystemExit(0)
-          target = f"{prefix}/issues/2/comments"
-          body = "[ARMV7-EVENT] " + key
-          for item in api(target + "?per_page=100"):
-              if item["user"]["login"] == "github-actions[bot]" and item["body"] == body:
-                  print("Already relayed", key)
-                  raise SystemExit(0)
-          print("Notification", api(target, "-f", "body=" + body)["html_url"])
-          PY
+      - run: echo 'Coordination relay retired.'
