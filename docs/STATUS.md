@@ -104,3 +104,7 @@ The [relay probe](https://github.com/seagullbird/codex-android-armv7/pull/2#issu
 - Existing event and hourly recovery automation prompts updated to the cumulative 16-round limit; PR #2 verified open. Next: dispatch exactly request 08 as a separate commit against this tested changeset and save the resulting run. No handoff before command/exec and restart gates pass.
 
 - Request 08 committed as b8dfb6a4de52683f481ccfc1e932b1a2d935a639 against tested fixes d02b934202f158af4b39d380851595a44e3bc8d0. CI [run 52902326065](https://github.com/seagullbird/codex-android-armv7/actions/runs/52902326065) confirmed in_progress (run number 9, attempt 1) on Actions. New authorization: 1/8 rounds dispatched, 7 remain. Wait for its terminal result, no concurrent build or candidate handoff.
+
+## Active recovery claim
+
+- `CI:52902326065:1` claimed by `cloud-coordinator-52902326065-20261231T045653Z-8244693026` at `2026-12-31T04:56:53Z`; investigate remaining command/exec failure and ARM process-spawn diagnostics. Lease must not be duplicated while active.
