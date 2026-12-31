@@ -69,3 +69,8 @@ The [relay probe](https://github.com/seagullbird/codex-android-armv7/pull/2#issu
 - 04d898c avoids unused V8 submodules after an exact pin and locked CLI tree check, adds bounded dependency caching, adapts parallelism and collects independent errors. In request 04, the interval between the V8 fetch and the registry update was 7m52s. No measured speedup yet. 3781d71 separates repair and release optimizations. 7d365cc documents direct run lookup and in-session retries if results are late.
 - 3399c0a adds read-only command/exec of id -u and three clean restart checks in the existing emulator session. 6deffce implements verified runtime-only retesting. Offline validation passed 24 unit tests, YAML and shell checks, mock RPC, four simulated device success/failure combinations, six request fixtures and 256 smoke dependency combinations. No real device or Remote validation is inferred.
 - Next, process the terminal result of request 05 once. For a build failure, inspect all errors, fix and test them before a normal fix request. If all original jobs pass, the added runtime checks are ready for a next-gate request using the same CLI under [the retest procedure](AUTOMATION.md#runtime-only-follow-up). Verify both digests and preserve original build provenance. A failed or expired artifact cannot be imported. Keep the existing limits and hardware handoff requirements.
+
+
+## Active recovery claim
+
+- `CI:52881175508:1` claimed by `cloud-coordinator-52881175508-20261231T030500Z` at `2026-12-31T03:05:00Z`; inspecting the candidate-smoke RPC failure and applying the smallest verified app-server invocation fix.
