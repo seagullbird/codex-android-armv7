@@ -5,5 +5,6 @@
         <activity android:name=".NativeProbeActivity" android:exported="true" />
         <service android:name=".ProbeActivity$IsolatedProbe" android:isolatedProcess="true" android:exported="false" />
         <service android:name=".NativeProbeActivity$IsolatedNative" android:isolatedProcess="true" android:exported="false" />
+        <service android:name=".NativeProbeActivity$WorkerNative" android:process=":worker" android:exported="false" />
     </application>
 </manifest>
