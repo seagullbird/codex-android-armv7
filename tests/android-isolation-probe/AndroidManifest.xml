@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.seagullbird.armv7isoprobe">
+    <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="30" />
+    <application android:label="Temporary isolation probe" android:allowBackup="false" android:usesCleartextTraffic="false">
+        <activity android:name=".ProbeActivity" android:exported="true" />
+        <service android:name=".ProbeActivity$IsolatedProbe" android:isolatedProcess="true" android:exported="false" />
+    </application>
+</manifest>
