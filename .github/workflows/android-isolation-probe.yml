@@ -1,0 +1,46 @@
+name: Android isolated-process feasibility probe
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-isolation-probe.yml'
+      - 'tests/android-isolation-probe/**'
+permissions:
+  contents: read
+jobs:
+  build-probe:
+    if: github.repository == 'seagullbird/codex-android-armv7' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile and sign the standalone diagnostic APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          build_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          platform=$(find "$ANDROID_HOME/platforms" -mindepth 1 -maxdepth 1 -type d -name 'android-*' | sort -V | tail -n 1)
+          test -x "$build_tools/aapt" && test -x "$build_tools/d8" && test -x "$build_tools/apksigner"
+          test -f "$platform/android.jar"
+          mkdir -p work/classes work/dex output
+          src=tests/android-isolation-probe
+          javac -source 8 -target 8 -classpath "$platform/android.jar" -d work/classes "$src/ProbeActivity.java"
+          "$build_tools/d8" --min-api 30 --lib "$platform/android.jar" --output work/dex $(find work/classes -name '*.class' -print)
+          "$build_tools/aapt" package -f -M "$src/AndroidManifest.xml" -I "$platform/android.jar" -F work/unsigned.apk
+          (cd work/dex && zip -q ../unsigned.apk classes.dex)
+          "$build_tools/zipalign" -f 4 work/unsigned.apk work/aligned.apk
+          # This throwaway signing key is used only for this diagnostic; it is not published.
+          keytool -genkeypair -keystore work/probe.jks -storepass temporary -keypass temporary -alias probe -dname 'CN=Temporary Android Probe' -keyalg RSA -keysize 2048 -validity 2 -noprompt >/dev/null 2>&1
+          "$build_tools/apksigner" sign --ks work/probe.jks --ks-pass pass:temporary --key-pass pass:temporary --out output/isolation-probe.apk work/aligned.apk
+          "$build_tools/apksigner" verify output/isolation-probe.apk
+          sha256sum output/isolation-probe.apk | tee output/APK-SHA256.txt
+          sha256sum "$src/AndroidManifest.xml" "$src/ProbeActivity.java" > output/SOURCE-SHA256.txt
+          printf 'run_id=%s\ncommit=%s\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" > output/PROVENANCE.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-isolation-probe
+          path: output/
+          if-no-files-found: error
+          retention-days: 7
