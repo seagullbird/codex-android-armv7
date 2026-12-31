@@ -1,26 +1,24 @@
 # Codex Android ARMv7 — native Android port
 
-**Status: bootstrap prepared; upstream build and Android runtime NOT yet verified.**
-Unofficial experimental compatibility project. Do not use any CI output on your TV until it passes the applicable runtime checks.
+**Status: experimental and not ready for use.** A cross-compiled CLI has started and executed basic commands on the target TV, but a native test showed that an explicitly requested read-only sandbox did not prevent a file write. Do not use these builds for authenticated remote tasks. An Android fail-closed guard is under development; it does not implement a sandbox. ChatGPT Mobile Remote pairing and real model-driven work remain unverified. See [native hardware findings](docs/NATIVE_HARDWARE_FINDINGS.md).
+
+This is an unofficial experimental compatibility project; CI artifacts are not releases.
 
 ## Goal
 
 Run Codex CLI and the mobile Remote/App Server workflow directly from Android 11 ADB shell on a 32-bit Android TV device, without root, bootloader unlock, Termux, PRoot, Debian or on-device CPU emulation.
 
 - Rust target: `armv7-linux-androideabi`; NDK ABI `armeabi-v7a`, minimum API 30.
-- Reference target: Android 11, ARMv7-A, a 2 GB memory budget, non-root shell. Device-specific configurations will remain private.
-- Development: cloud CI; Android emulator first, real TV only for final device-specific acceptance.
-- Budget: standard runner only; no paid infrastructure without approval.
+- Reference target: Android 11, ARMv7-A, a 2 GB memory budget, non-root shell. Device-specific configurations remain private.
+- Development uses cloud CI and authorized native-device testing. Translated emulator failures are distinct from native-device results.
 - Remote control must be genuinely paired and tested; an executable that prints a version is not a successful port.
 - Do not commit credentials, device info, tokens, auth.json, home LAN details, or personal logs. Do not test against a real account in public CI.
 
-## Start the first CI run
+## CI
 
-The workflow ".github/workflows/ci-first-pass.yml" runs two independent probes: unmodified upstream Codex cross-build and Android 11 runtime baseline. If both pass, a candidate CLI gets an automated startup and JSON-RPC smoke test. It deliberately does not release anything.
+The workflow `.github/workflows/ci-first-pass.yml` cross-builds and runs Android runtime probes. It deliberately does not release anything. Workflow input `upstream_ref` chooses an upstream tag or commit; builds record the exact SHA. The workflow has no login credentials.
 
-Use the workflow input `upstream_ref` to choose an upstream tag or commit. The default is a pinned exploratory upstream commit; the actual SHA is recorded on every run. Pin a release/commit following dependency review. Reproduce failures by SHA. Only maintainers should run the workflow; permissions are read-only. Workflow has no login credentials.
-
-See [plan](docs/PROJECT_PLAN.md), [test matrix](docs/TEST_MATRIX.md), [research](docs/RESEARCH.md), [decision log](docs/STATUS.md) and [handoff](docs/HANDOFF.md).
+See [plan](docs/PROJECT_PLAN.md), [test matrix](docs/TEST_MATRIX.md), [research](docs/RESEARCH.md), [decision log](docs/STATUS.md), [handoff](docs/HANDOFF.md), and the newer [native hardware findings](docs/NATIVE_HARDWARE_FINDINGS.md).
 
 ## Local harness check (no SDK needed)
 
@@ -28,4 +26,4 @@ See [plan](docs/PROJECT_PLAN.md), [test matrix](docs/TEST_MATRIX.md), [research]
 bash scripts/local-check.sh
 ```
 
-This only validates project harness syntax and tests a simulated JSON-RPC peer. It does not compile Codex or boot Android.
+This validates project harness syntax and tests a simulated JSON-RPC peer. It does not compile Codex or boot Android.
