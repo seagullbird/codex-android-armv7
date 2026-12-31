@@ -35,7 +35,7 @@ public final class NativeProbeActivity extends Activity {
         return length > 0 ? new String(bytes, 0, length, StandardCharsets.UTF_8) : "";
     }
     private ParcelFileDescriptor openDirectory() throws Exception {
-        FileDescriptor raw = Os.open(directory.getAbsolutePath(), OsConstants.O_RDONLY | OsConstants.O_DIRECTORY | OsConstants.O_CLOEXEC, 0);
+        FileDescriptor raw = Os.open(directory.getAbsolutePath(), OsConstants.O_RDONLY | OsConstants.O_CLOEXEC, 0);
         try { return ParcelFileDescriptor.dup(raw); }
         finally { Os.close(raw); }
     }
