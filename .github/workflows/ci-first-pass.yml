@@ -23,6 +23,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       retest_sha: ${{ steps.request.outputs.retest_sha }}
+      build_profile: ${{ steps.request.outputs.build_profile || 'release' }}
     permissions:
       actions: read
       contents: read
@@ -131,15 +132,12 @@ jobs:
         continue-on-error: true
         with:
           path: .upstream/target-android-armv7
-          key: armv7-deps-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.NDK_VERSION }}-${{ hashFiles('logs/upstream-sha.txt', '.upstream/codex-rs/Cargo.lock', 'scripts/android-*.py', 'scripts/cli-v8.py', 'scripts/ndk-env.sh') }}
-      - name: Build ARMv7 CLI with pinned Android overlays
-        id: compile
+          key: armv7-deps-v2-${{ needs.authorize-build.outputs.build_profile }}-${{ runner.os }}-${{ runner.arch }}-${{ env.NDK_VERSION }}-${{ hashFiles('logs/upstream-sha.txt', '.upstream/codex-rs/Cargo.lock', 'scripts/android-*.py', 'scripts/cli-v8.py', 'scripts/ndk-env.sh') }}
+      - name: Resolve the locked CLI graph and prepare Android overlays
         shell: bash
         env:
           DEPS_HIT: ${{ steps.deps.outputs.cache-hit }}
         run: |
-          export ANDROID_NDK_HOME="${ANDROID_HOME}/ndk/$NDK_VERSION"
-          export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
           # Stable path on a fresh runner, never restore modified sources.
           export CARGO_HOME="${RUNNER_TEMP:?}/armv7-cargo"
           mkdir -m 700 "$CARGO_HOME"
@@ -157,6 +155,14 @@ jobs:
             cargo tree --locked --target armv7-linux-androideabi -p codex-cli -i mxc-sdk > ../../logs/mxc-dependents.txt
             python3 ../../scripts/android-mxc.py | tee ../../logs/android-mxc.patch
           )
+      - name: Compile and link the ARMv7 CLI
+        id: compile
+        shell: bash
+        env:
+          ARMV7_BUILD_PROFILE: ${{ needs.authorize-build.outputs.build_profile }}
+        run: |
+          export ANDROID_NDK_HOME="${ANDROID_HOME}/ndk/$NDK_VERSION"
+          export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
           scripts/build-baseline.sh .upstream
       - name: Include compiler timings when available
         if: ${{ !cancelled() }}

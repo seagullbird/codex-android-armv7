@@ -48,6 +48,18 @@ if (( jobs > 4 )); then jobs=4; fi
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-$jobs}"
 echo "cargo jobs=$CARGO_BUILD_JOBS" | tee "$root/logs/parallelism.txt"
 export CARGO_PROFILE_RELEASE_DEBUG=0
+case "${ARMV7_BUILD_PROFILE:-release}" in
+  iteration)
+    # Porting builds use the same target, features and locked graph. Reduce
+    # time spent optimizing a binary that may never pass Android startup.
+    export CARGO_PROFILE_RELEASE_LTO=off
+    export CARGO_PROFILE_RELEASE_OPT_LEVEL=1
+    export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
+    echo "iteration: lto=off opt-level=1 codegen-units=16" ;;
+  release) echo "release: upstream optimization settings" ;;
+  *) echo "Unknown ARMv7 build profile" >&2; exit 2 ;;
+esac > "$root/logs/build-profile.txt"
+cat "$root/logs/build-profile.txt"
 # Continue independent crates after errors. pipefail still blocks installation.
 cargo build --locked --keep-going --timings --target armv7-linux-androideabi --release -p codex-cli --bin codex 2>&1 | tee "$root/logs/build.log"
 install -m 755 "$CARGO_TARGET_DIR/armv7-linux-androideabi/release/codex" "$root/dist/codex"

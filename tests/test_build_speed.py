@@ -97,3 +97,22 @@ cargo() {{ echo "$CARGO_BUILD_JOBS $*"; return 101; }}
             self.assertEqual(result.returncode, 101, result.stderr)
             self.assertIn(f"{expected} build --locked --keep-going", result.stdout)
             self.assertNotIn("BAD", result.stdout)
+
+    def test_optimization_profiles(self):
+        script = (scripts / "build-baseline.sh").read_text()
+        body = script[script.index('case "${ARMV7_BUILD_PROFILE'):script.index("# Continue independent")]
+        (self.base / "logs").mkdir()
+        for name in ("", "release", "iteration", "invalid"):
+            setup = """set -euo pipefail
+root=$PWD
+unset CARGO_PROFILE_RELEASE_LTO CARGO_PROFILE_RELEASE_OPT_LEVEL CARGO_PROFILE_RELEASE_CODEGEN_UNITS
+ARMV7_BUILD_PROFILE=$1
+"""
+            report = 'echo "${CARGO_PROFILE_RELEASE_LTO:-_} ${CARGO_PROFILE_RELEASE_OPT_LEVEL:-_} ${CARGO_PROFILE_RELEASE_CODEGEN_UNITS:-_}"'
+            r = subprocess.run(["bash", "-c", setup + body + report, "test", name],
+                               cwd=self.base, text=True, capture_output=True)
+            if name == "invalid":
+                self.assertEqual(r.returncode, 2)
+            else:
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertEqual(r.stdout.splitlines()[-1], "off 1 16" if name == "iteration" else "_ _ _")

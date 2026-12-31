@@ -59,6 +59,9 @@ def main():
     if "retest" in request:
         from retest import stage
         stage(request, prior, get, REPO)
+    elif request["reason"] == "fix" and request.get("build_profile", "iteration") == "iteration":
+        with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+            print("build_profile=iteration", file=out)
     print("Accepted", path, "after run", prev)
 
 if __name__ == "__main__":

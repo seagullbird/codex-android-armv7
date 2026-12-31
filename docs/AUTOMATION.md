@@ -18,6 +18,12 @@ The coordinator subscribes to comments on [draft PR #2](https://github.com/seagu
 - An explicit processed record **after** a claim for the same key closes that claim. A historical heading alone does not identify the current owner. Respect every unresolved lease for its full 45 minutes. Record a release with the exact key when done. The event handler can act on a fresh result immediately. Only the recovery check observes the 10-minute grace period.
 - Inspect the full build log for independent compiler errors before requesting another run. Fix and test the demonstrated issues together when safe. Check the cache result, V8 resolution, job count and build timings in the evidence. Do not rerun solely to measure speed or warm the cache.
 
+## Compile settings
+
+Automatic `fix` requests default to an iteration build with release assertions and the same target, dependencies, features and runtime checks. It uses optimization level 1, 16 codegen units and no link-time optimization. Check `build-profile.txt` before comparing elapsed time, size or runtime performance. Caches are separated by profile. Record which build produced the binary when retesting.
+
+Manual runs and new `next-gate` builds keep the upstream release optimizations. Add `"build_profile":"release"` to a fix request when testing a release-specific issue. An iteration result does not establish release performance. Use the exact tested executable hash for each handoff.
+
 ## Runtime-only follow-up
 
 When the preceding automatic build passed all jobs and the next gate adds only runtime tests for that **same** CLI, use the normal next request slot with `reason` set to `next-gate`. Include an optional `retest` object with numeric `artifact_id` from that run's `unverified-codex-cli` and `executable_sha256` from the CLI's own validated ELF output. Compare the build and smoke executable hashes first. Never use the archive digest in the executable field. Omit `retest` for every fix or change that needs a new binary.
