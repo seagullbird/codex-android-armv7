@@ -26,6 +26,27 @@ class BuildGuard(unittest.TestCase):
         guard["validate"](**dict(self.args, prior=dict(run, conclusion="success"),
                                  request=dict(self.args["request"], reason="next-gate")))
 
+    def test_extended_budget(self):
+        for count in (8, 15, 16):
+            paths = [f"automation/requests/{i:02}.json" for i in range(1, count + 1)]
+            prior = dict(run, id=count+100, run_number=count)
+            args = dict(self.args, paths=paths, diff="A\t"+paths[-1], prior=prior,
+                        request=dict(self.args["request"], previous_run=prior["id"]),
+                        runs=[dict(run, id=i+101, run_number=i+1) for i in range(count)] +
+                             [dict(id=999)])
+            if count <= 15:
+                guard["validate"](**args)
+            else:
+                with self.assertRaises(ValueError):
+                    guard["validate"](**args)
+        too_many = [dict(run, id=i+101, run_number=i+1) for i in range(16)]
+        with self.assertRaises(ValueError):
+            guard["validate"](**dict(self.args, prior=too_many[-1],
+                                     paths=[f"automation/requests/{i:02}.json" for i in range(1, 16)],
+                                     diff="A\tautomation/requests/15.json",
+                                     request=dict(self.args["request"], previous_run=too_many[-1]["id"]),
+                                     runs=too_many+[dict(id=999)]))
+
     def test_refuse(self):
         for changes in (dict(diff="M\tautomation/requests/01.json"),
                         dict(paths=["x"]*9), dict(paths=["automation/requests/02.json"]),

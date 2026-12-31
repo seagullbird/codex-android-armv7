@@ -36,6 +36,14 @@ class CommandExec(unittest.TestCase):
                  "--exec-uid", "--", sys.executable, "-c", PEER, json.dumps(response), str(exit_status)],
                 text=True, capture_output=True, timeout=10)
 
+    def test_all_rpc_invocations_explicit_stdio_and_home(self):
+        for name in ("emulator-smoke.sh", "repeat-runtime-smoke.sh"):
+            script = (SCRIPTS / name).read_text()
+            self.assertIn("mkdir -m 700", script)
+            self.assertIn("'$dir/home/.codex'", script)
+            self.assertNotIn('$cmd app-server"', script)
+            self.assertIn('$cmd app-server --listen stdio://"', script)
+
     def test_shell_uid_and_clean_exit(self):
         result = self.invoke({"id": 2, "result": self.response})
         self.assertEqual(result.returncode, 0, result.stderr)

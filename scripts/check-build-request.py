@@ -8,7 +8,7 @@ import subprocess
 REPO = "seagullbird/codex-android-armv7"
 WORKFLOW = ".github/workflows/ci-first-pass.yml"
 INITIAL = 52851751142
-LIMIT = 8
+LIMIT = 15  # Initial run + 15 sequential requests = 16 cumulative runs
 
 def require(condition, why):
     if not condition:
@@ -30,6 +30,7 @@ def validate(paths, diff, before, request, prior, current_id, runs):
     require(request["reason"] != "next-gate" or prior["conclusion"] == "success", "previous gate did not pass")
     require(prior["head_sha"] != before, "no changes since prior run")
     older = [r for r in runs if r["id"] != current_id]
+    require(len(older) < LIMIT + 1, "cumulative run budget exhausted")
     require(older and max(older, key=lambda r: r["run_number"])["id"] == predecessor,
             "another build superseded this request")
     require(all(r["status"] == "completed" for r in older), "another build is active")
