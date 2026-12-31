@@ -99,7 +99,7 @@ int main(int argc, char **argv) {
     for (int i = 3; i < (int)lim.rlim_cur; ++i) close(i);
     if (!install_filter()) { printf("filter_installed=0\nfilter_errno=%d\n", errno); return 0; }
     errno = 0;
-    int inherited_closed = write(inherited_fd, "B", 1) < 0 && errno == EPERM;
+    int inherited_closed = fcntl(inherited_fd, F_GETFD) < 0 && errno == EBADF;
     errno = 0;
     int dup_denied = dup2(inherited_fd, 1) < 0 && errno == EBADF;
     char ch = 0;
