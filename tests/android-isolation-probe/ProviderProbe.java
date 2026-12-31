@@ -10,6 +10,7 @@ import android.os.ParcelFileDescriptor;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /** Diagnostic provider; experimental command transport is not a production sandbox. */
@@ -25,6 +26,10 @@ public final class ProviderProbe extends ContentProvider {
             result.putString("result", "shell-provider-probe-ok");
             return result;
         }
+        if ("duplex-start".equals(method)) {
+            try { return DuplexProbe.start(); }
+            catch (Exception e) { throw new IllegalStateException("duplex probe failed"); }
+        }
         if ("probe-exec".equals(method)) {
             try { return ExecProbe.run(getContext(), extras == null ? null : extras.getString("operation")); }
             catch (Exception e) { throw new IllegalStateException("probe failed"); }
@@ -37,6 +42,11 @@ public final class ProviderProbe extends ContentProvider {
     }
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         requireShell();
+        List<String> segments = uri.getPathSegments();
+        if (segments.size() == 3 && "duplex".equals(segments.get(0))) {
+            try { return DuplexProbe.open(segments.get(1), segments.get(2), mode); }
+            catch (Exception e) { throw new FileNotFoundException("duplex unavailable"); }
+        }
         if (!"r".equals(mode)) throw new FileNotFoundException();
         final File workspace;
         final ProcessBuilder builder;
