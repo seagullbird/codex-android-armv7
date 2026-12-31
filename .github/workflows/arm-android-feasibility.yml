@@ -1,0 +1,46 @@
+name: ARM Android emulator feasibility
+on:
+  push:
+    paths:
+      - .github/workflows/arm-android-feasibility.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - name: Prepare ARM API 30 system image
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+          SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" --install 'system-images;android-30;google_apis;arm64-v8a'
+          printf 'no\n' | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n arm_api30_probe -k 'system-images;android-30;google_apis;arm64-v8a' --force
+      - name: Start unaccelerated Android and test verified ARM probes
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+          ADB="$SDK/platform-tools/adb"
+          EMULATOR="$SDK/emulator/emulator"
+          "$EMULATOR" -avd arm_api30_probe -accel off -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          EMU_PID=$!
+          trap 'kill "$EMU_PID" 2>/dev/null || true; tail -100 "$RUNNER_TEMP/emulator.log" || true' EXIT
+          ready=0
+          for n in $(seq 1 150); do
+            if ! kill -0 "$EMU_PID" 2>/dev/null; then echo 'EMULATOR_EXITED'; exit 1; fi
+            if [ "$("$ADB" -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" = 1 ]; then ready=1; break; fi
+            sleep 5
+          done
+          test "$ready" = 1 || { echo BOOT_TIMEOUT; exit 1; }
+          "$ADB" -s emulator-5554 shell 'getprop ro.build.version.sdk; getprop ro.product.cpu.abilist; getprop ro.product.cpu.abilist32; uname -m; id -u'
+          "$ADB" -s emulator-5554 shell 'test "$(getprop ro.build.version.sdk)" = 30 && test "$(id -u)" = 2000 && echo "$(getprop ro.product.cpu.abilist32)" | grep -q armeabi-v7a'
+          curl --fail --silent --show-error --location 'https://raw.githubusercontent.com/seagullbird/codex-android-armv7/90826f2339df7f5f8e2dbe7a79b028092a613a54/handoff/diagnostics/spawn-v1-ddbdc85e.zip.b64' -o "$RUNNER_TEMP/probe.b64"
+          python3 -c 'import base64,hashlib,io,os,zipfile; t=os.environ["RUNNER_TEMP"]; z=base64.b64decode(b"".join(open(t+"/probe.b64","rb").read().split()),validate=True); assert hashlib.sha256(z).hexdigest()=="ddbdc85e5ba6e9b83855a0c2b1473b7ba12084ad162f745a94bc6f1d46db060e"; b=zipfile.ZipFile(io.BytesIO(z)).read("spawn-matrix"); assert hashlib.sha256(b).hexdigest()=="bce80dc84455643009f1de2048a66b4b2f1539cf65ce3e6c31de67ff0963db25"; open(t+"/spawn-matrix","wb").write(b)'
+          "$ADB" -s emulator-5554 push "$RUNNER_TEMP/spawn-matrix" /data/local/tmp/spawn-matrix
+          "$ADB" -s emulator-5554 shell 'chmod 700 /data/local/tmp/spawn-matrix && /data/local/tmp/spawn-matrix'
