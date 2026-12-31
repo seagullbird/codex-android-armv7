@@ -2,23 +2,40 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 mode=${1:?probe or candidate}
-mkdir -p "$root/logs"
+logdir="$root/logs"
+# Preserve both images' evidence; never let the exploratory image overwrite
+# the mandatory reference probe. Candidate logs stay in their original location.
+if [[ "$mode" == probe ]]; then
+  case "${ARMV7_PROBE_VARIANT:-x86_64}" in
+    x86_64) ;;
+    x86) logdir="$root/logs/x86" ;;
+    *) echo 'Invalid probe variant' >&2; exit 2 ;;
+  esac
+fi
+mkdir -p "$logdir"
 dir="/data/local/tmp/codex-armv7-ci-$$"
 adb wait-for-device
-adb shell -T 'getprop ro.build.version.sdk; getprop ro.product.cpu.abilist; uname -a; id; cat /proc/meminfo' | tee "$root/logs/emulator-$mode.txt"
+adb shell -T 'getprop ro.build.version.sdk; getprop ro.product.cpu.abilist; uname -a; id; cat /proc/meminfo' | tee "$logdir/emulator-$mode.txt"
 test "$(adb shell -T getprop ro.build.version.sdk | tr -d '\r\n')" = 30
 test "$(adb shell -T id -u | tr -d '\r\n')" = 2000
+if [[ "$mode" == candidate && -n "${ARMV7_SMOKE_ARCH:-}" ]]; then
+  case "$ARMV7_SMOKE_ARCH" in x86|x86_64) ;; *) exit 2 ;; esac
+  abis=$(adb shell -T getprop ro.product.cpu.abilist | tr -d '\r\n')
+  test "${abis%%,*}" = "$ARMV7_SMOKE_ARCH"
+  case ",$abis," in *,armeabi-v7a,*) ;; *) exit 1 ;; esac
+  printf '%s\n' "$ARMV7_SMOKE_ARCH" | tee "$logdir/smoke-image.txt"
+fi
 adb shell -T "mkdir -m 700 '$dir'"
 trap 'adb shell -T "rm -rf '\''$dir'\''" >/dev/null 2>&1 || true' EXIT
 if [[ "$mode" == probe ]]; then
   adb push "$root/dist/probe" "$dir/probe"
-  adb shell -T "chmod 700 '$dir/probe' && '$dir/probe'" | tee "$root/logs/probe-runtime.txt"
-  grep -Fq 'ARMV7_ANDROID_PROBE_OK pointer_bits=32 uid=2000' "$root/logs/probe-runtime.txt"
+  adb shell -T "chmod 700 '$dir/probe' && '$dir/probe'" | tee "$logdir/probe-runtime.txt"
+  grep -Fq 'ARMV7_ANDROID_PROBE_OK pointer_bits=32 uid=2000' "$logdir/probe-runtime.txt"
   # Diagnostics only: isolate the translated ARM process-spawn path from
   # Codex's Rust/runtime/sandbox implementation. The candidate RPC remains mandatory.
   spawn_rc=0
-  adb shell -T "'$dir/probe' --spawn-diagnostic" 2>&1 | tee "$root/logs/spawn-diagnostic.txt" || spawn_rc=$?
-  printf 'spawn_diagnostic_rc=%s\n' "$spawn_rc" | tee -a "$root/logs/spawn-diagnostic.txt"
+  adb shell -T "'$dir/probe' --spawn-diagnostic" 2>&1 | tee "$logdir/spawn-diagnostic.txt" || spawn_rc=$?
+  printf 'spawn_diagnostic_rc=%s\n' "$spawn_rc" | tee -a "$logdir/spawn-diagnostic.txt"
 
 elif [[ "$mode" == candidate ]]; then
   adb push "$root/dist/codex" "$dir/codex"

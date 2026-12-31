@@ -52,6 +52,8 @@ jobs:
     needs: authorize-build
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    outputs:
+      smoke_arch: ${{ steps.image.outputs.arch }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -82,6 +84,27 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048
           disable-animations: true
           script: bash scripts/emulator-smoke.sh probe
+      # The API-30 x86_64 native bridge returned EFAULT from a plain ARM fork,
+      # although POSIX spawn succeeded. Compare the SDK's API-30 x86 image
+      # without changing the API, shell UID, binary, or any candidate gate.
+      - name: Compare API 30 x86 ARM process creation (exploratory)
+        id: alternate
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86
+          avd-name: armv7-api30-x86
+          force-avd-creation: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048
+          disable-animations: true
+          script: ARMV7_PROBE_VARIANT=x86 bash scripts/emulator-smoke.sh probe
+      - name: Choose smoke image using successful ARM shell and process evidence
+        id: image
+        env:
+          ALTERNATE_OUTCOME: ${{ steps.alternate.outcome }}
+        run: python3 scripts/select-probe-image.py
       - name: Preserve probe results even on failure
         if: always()
         uses: actions/upload-artifact@v4
@@ -125,6 +148,12 @@ jobs:
           export PATH="${ANDROID_HOME:?Android SDK root missing}/cmdline-tools/latest/bin:$PATH"
           command -v sdkmanager
           sdkmanager "ndk;$NDK_VERSION"
+      - name: Record pinned process creation call sites for EFAULT diagnosis
+        continue-on-error: true
+        shell: bash
+        run: |
+          git -C .upstream grep -n -C 35 -F 'failed to spawn command' -- codex-rs > logs/spawn-callsite.txt || test "$?" = 1
+          git -C .upstream grep -n -E 'pre_exec\(|\.process_group\(|posix_spawn|libc::fork' -- codex-rs > logs/spawn-primitives.txt || test "$?" = 1
       - name: Restore pinned ARMv7 dependencies
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         id: deps
@@ -170,6 +199,17 @@ jobs:
         run: |
           report=.upstream/target-android-armv7/cargo-timings/cargo-timing.html
           if test -s "$report"; then cp "$report" logs/; fi
+      - name: Record pinned Rust standard-library spawn implementation
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          cd .upstream/codex-rs
+          rustc --version > ../../logs/spawn-rustc.txt
+          rustup component add rust-src
+          src="$(rustc --print sysroot)/lib/rustlib/src/rust/library/std/src/sys"
+          test -d "$src"
+          find "$src" -path '*/process/*' -name '*.rs' -print0 | xargs -0 -r grep -n -C 12 -E 'fn (posix_spawn|do_fork|spawn)\(|libc::fork\(|target_os = "android"' > ../../logs/spawn-rust-std.txt
       - name: Preserve build evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -235,10 +275,12 @@ jobs:
           scripts/validate-elf.sh dist/codex | tee logs/candidate-elf.txt
       - name: API 30 direct ADB Shell smoke
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ARMV7_SMOKE_ARCH: ${{ needs.android-probe.outputs.smoke_arch }}
         with:
           api-level: 30
           target: google_apis
-          arch: x86_64
+          arch: ${{ needs.android-probe.outputs.smoke_arch }}
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048
           disable-animations: true
           script: bash scripts/emulator-smoke.sh candidate
